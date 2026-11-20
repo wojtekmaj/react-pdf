@@ -53,14 +53,15 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/warning": "^3.0.0",
-    "@vitest/browser-playwright": "^5.0.5",
+    "@vitest/browser-playwright": "^5.1.1",
     "cpy-cli": "^5.0.0",
     "playwright": "^1.60.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-error-boundary": "^6.1.5",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.5",
+    "vite": "^8.3.7",
+    "vitest": "^5.1.1",
     "vitest-browser-react": "^2.3.0"
   },
   "peerDependencies": {

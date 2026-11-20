@@ -5,9 +5,7 @@ import * as React from 'react';
 import { createRef, StrictMode, Suspense, useMemo, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 
-import Document from './Document.js';
 import DocumentContext from './DocumentContext.js';
-import { pdfjs } from './index.test.js';
 import Page from './Page.js';
 import PasswordResponses from './PasswordResponses.js';
 
@@ -29,6 +27,11 @@ vi.mock(import('pdfjs-dist'), async (importOriginal) => {
 
   return { ...actual, getDocument: vi.fn(actual.getDocument) };
 });
+
+// The PDF.js viewer reads the global set by the core module during initialization
+await import('pdfjs-dist');
+
+const { Document, pdfjs } = await import('./index.test.js');
 
 const pdfFile = await loadPDF('../../__mocks__/_pdf.pdf');
 const pdfFile2 = await loadPDF('../../__mocks__/_pdf2.pdf');
