@@ -31,5 +31,9 @@
     "process": "^0.11.10",
     "typescript": "^7.0.2"
   },
-  "packageManager": "yarn@4.17.1"
+  "packageManager": "yarn@4.17.1",
+  "resolutions": {
+    "node-gyp@npm:latest": "patch:node-gyp@npm%3A12.2.0#~/.yarn/patches/node-gyp-npm-12.2.0-11f8fe84f1.patch",
+    "node-gyp/tar": "8.1.0"
+  }
 }
