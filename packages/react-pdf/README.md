@@ -111,23 +111,6 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 >   - pdfjs-dist
 > ```
 
-<details>
-<summary>See more examples</summary>
-
-##### Parcel 2
-
-For Parcel 2, you need to use a slightly different code:
-
-```diff
- pdfjs.GlobalWorkerOptions.workerSrc = new URL(
--  'pdfjs-dist/build/pdf.worker.min.mjs',
-+  'npm:pdfjs-dist/build/pdf.worker.min.mjs',
-   import.meta.url,
- ).toString();
-```
-
-</details>
-
 #### Copy worker to public directory
 
 You will have to make sure on your own that `pdf.worker.mjs` file from `pdfjs-dist/build` is copied to your project's output folder.
