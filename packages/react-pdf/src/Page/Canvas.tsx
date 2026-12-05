@@ -118,10 +118,19 @@ export default function Canvas(props: CanvasProps): React.ReactElement {
       canvas.style.height = `${Math.floor(viewport.height)}px`;
       canvas.style.visibility = 'hidden';
 
+      const canvasContext = canvas.getContext('2d', { alpha: false });
+
+      if (!canvasContext) {
+        canvas.width = 0;
+        canvas.height = 0;
+        onRenderError(new Error('Failed to get 2D canvas context.'));
+        return;
+      }
+
       const renderContext: RenderParameters = {
         annotationMode: renderForms ? ANNOTATION_MODE.ENABLE_FORMS : ANNOTATION_MODE.ENABLE,
         canvas,
-        canvasContext: canvas.getContext('2d', { alpha: false }) as CanvasRenderingContext2D,
+        canvasContext,
         pageColors,
         viewport: renderViewport,
       };

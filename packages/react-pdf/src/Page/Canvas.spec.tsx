@@ -98,6 +98,27 @@ describe('Canvas', () => {
 
       restoreConsole();
     });
+
+    it('calls onRenderError when canvas 2D context is unavailable', async () => {
+      const { func: onRenderError, promise: onRenderErrorPromise } = makeAsyncCallback();
+      const renderSpy = vi.spyOn(pageWithRendererMocked, 'render');
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+
+      try {
+        await renderWithContext(<Canvas />, {
+          onRenderError,
+          page: pageWithRendererMocked,
+          scale: 1,
+        });
+
+        await expect(onRenderErrorPromise).resolves.toMatchObject([
+          expect.objectContaining({ message: 'Failed to get 2D canvas context.' }),
+        ]);
+        expect(renderSpy).not.toHaveBeenCalled();
+      } finally {
+        vi.restoreAllMocks();
+      }
+    });
   });
 
   describe('rendering', () => {
@@ -192,6 +213,47 @@ describe('Canvas', () => {
 
         await expect.element(browserPage.getByRole('alert')).toHaveTextContent(failure.message);
         expect(onError).toHaveBeenCalledWith(failure);
+      },
+    );
+
+    it.each([true, false])(
+      'forwards missing 2D context error when Suspense is enabled (initial suspense=%s)',
+      async (suspense) => {
+        const onError = vi.fn();
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+
+        const children = (
+          <ErrorBoundary fallbackRender={renderError}>
+            <Canvas />
+          </ErrorBoundary>
+        );
+        const context = {
+          onRenderError: onError,
+          page: pageWithRendererMocked,
+          renderTextLayer: false,
+          rotate: 0,
+          scale: 1,
+          suspense,
+        };
+
+        const { rerender } = await renderWithContext(children, context);
+
+        if (!suspense) {
+          await expect
+            .poll(() => onError)
+            .toHaveBeenCalledWith(
+              expect.objectContaining({ message: 'Failed to get 2D canvas context.' }),
+            );
+
+          await rerender(children, { ...context, suspense: true });
+        }
+
+        await expect
+          .element(browserPage.getByRole('alert'))
+          .toHaveTextContent('Failed to get 2D canvas context.');
+        expect(onError).toHaveBeenCalledWith(
+          expect.objectContaining({ message: 'Failed to get 2D canvas context.' }),
+        );
       },
     );
   });
