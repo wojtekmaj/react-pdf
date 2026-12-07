@@ -441,7 +441,6 @@ export default function Page(props: PageProps): React.ReactElement {
     return scaleWithDefault * pageScale;
   }, [height, page, rotate, scaleProps, width]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: useEffect intentionally triggered on pdf change
   useEffect(
     function hook() {
       return () => {
@@ -497,7 +496,6 @@ export default function Page(props: PageProps): React.ReactElement {
     }
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Omitted callbacks so they are not called every time they change
   useEffect(() => {
     if (page === undefined) {
       return;
@@ -579,7 +577,6 @@ export default function Page(props: PageProps): React.ReactElement {
       makeEventProps(otherProps, () =>
         page ? (scale ? makePageCallback(page, scale) : undefined) : page,
       ),
-    // biome-ignore lint/correctness/useExhaustiveDependencies: FIXME
     [otherProps, page, scale],
   );
 

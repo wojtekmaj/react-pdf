@@ -30,10 +30,7 @@ export default function StructTreeItem({
     }
 
     return node.children.map((child, index) => {
-      return (
-        // biome-ignore lint/suspicious/noArrayIndexKey: index is stable here
-        <StructTreeItem key={index} node={child} />
-      );
+      return <StructTreeItem key={index} node={child} />;
     });
   }, [node]);
 

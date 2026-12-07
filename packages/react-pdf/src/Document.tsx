@@ -386,7 +386,6 @@ const Document: React.ForwardRefExoticComponent<
     onSourceErrorProps,
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Callback changes should not restart the document load
   const loadPdf = useMemo(() => {
     if (!source) {
       return;
@@ -492,7 +491,6 @@ const Document: React.ForwardRefExoticComponent<
     }
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Omitted callbacks so they are not called every time they change
   useEffect(() => {
     if (typeof source === 'undefined') {
       return;
@@ -538,7 +536,6 @@ const Document: React.ForwardRefExoticComponent<
     }
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Omitted callbacks so they are not called every time they change
   useEffect(() => {
     if (typeof pdf === 'undefined') {
       return;
@@ -595,11 +592,7 @@ const Document: React.ForwardRefExoticComponent<
     ],
   );
 
-  const eventProps = useMemo(
-    () => makeEventProps(otherProps, () => pdf),
-    // biome-ignore lint/correctness/useExhaustiveDependencies: FIXME
-    [otherProps, pdf],
-  );
+  const eventProps = useMemo(() => makeEventProps(otherProps, () => pdf), [otherProps, pdf]);
 
   function renderChildren() {
     function isFulfilledContext(context: DocumentContextType): context is DocumentRenderProps {

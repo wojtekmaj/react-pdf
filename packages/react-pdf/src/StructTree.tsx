@@ -83,7 +83,6 @@ export default function StructTree(): React.ReactElement | null {
     [customTextRenderer, page, structTreeDispatch],
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Omitted callbacks so they are not called every time they change
   useEffect(() => {
     if (structTree === undefined) {
       return;

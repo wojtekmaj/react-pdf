@@ -339,7 +339,6 @@ export default function Test() {
                         displayAll ? (
                           Array.from(new Array(numPages), (_el, index) => (
                             <Page
-                              // biome-ignore lint/suspicious/noArrayIndexKey: index is stable here
                               key={`page_${index + 1}`}
                               {...pageProps}
                               inputRef={
@@ -382,7 +381,6 @@ export default function Test() {
                     <Suspense fallback={<p role="status">Loading thumbnails…</p>}>
                       {Array.from(new Array(numPages), (_el, index) => (
                         <Thumbnail
-                          // biome-ignore lint/suspicious/noArrayIndexKey: index is stable here
                           key={`thumbnail_${index + 1}`}
                           className="custom-classname-thumbnail"
                           pageNumber={index + 1}
