@@ -164,9 +164,9 @@ describe('Canvas', () => {
 
       await onGetStructTreeSuccessPromise;
 
-      const canvas = container.querySelector('canvas') as HTMLCanvasElement;
+      const canvas = container.querySelector('canvas');
 
-      expect(canvas.children.length).toBeGreaterThan(0);
+      expect(canvas?.children.length).toBeGreaterThan(0);
     });
   });
 

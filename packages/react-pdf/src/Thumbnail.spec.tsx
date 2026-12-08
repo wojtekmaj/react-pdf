@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { createRef, Suspense } from 'react';
+import invariant from 'tiny-invariant';
 
 import DocumentContext from './DocumentContext.js';
 import { pdfjs } from './index.test.js';
@@ -422,9 +423,8 @@ describe('Thumbnail', () => {
 
       const [page] = await onRenderSuccessPromise;
 
-      const pageCanvas = container.querySelector(
-        '.react-pdf__Thumbnail__page__canvas',
-      ) as HTMLCanvasElement;
+      const pageCanvas = container.querySelector('.react-pdf__Thumbnail__page__canvas');
+      invariant(pageCanvas);
 
       const { width, height } = window.getComputedStyle(pageCanvas);
 
@@ -447,9 +447,8 @@ describe('Thumbnail', () => {
 
       const [page] = await onRenderSuccessPromise;
 
-      const pageCanvas = container.querySelector(
-        '.react-pdf__Thumbnail__page__canvas',
-      ) as HTMLCanvasElement;
+      const pageCanvas = container.querySelector('.react-pdf__Thumbnail__page__canvas');
+      invariant(pageCanvas);
 
       const { width, height } = window.getComputedStyle(pageCanvas);
 
@@ -705,7 +704,9 @@ describe('Thumbnail', () => {
       pdf,
     });
 
-    const page = container.querySelector('.react-pdf__Thumbnail__page') as HTMLDivElement;
+    const page = container.querySelector('.react-pdf__Thumbnail__page');
+    invariant(page);
+
     await userEvent.click(page);
 
     expect(onClick).toHaveBeenCalled();
@@ -723,7 +724,9 @@ describe('Thumbnail', () => {
       pdf,
     });
 
-    const page = container.querySelector('.react-pdf__Thumbnail__page') as HTMLDivElement;
+    const page = container.querySelector<HTMLDivElement>('.react-pdf__Thumbnail__page');
+    invariant(page);
+
     triggerTouchStart(page);
 
     expect(onTouchStart).toHaveBeenCalled();

@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { createRef, Suspense, startTransition, useEffect, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
+import invariant from 'tiny-invariant';
 
 import Document from './Document.js';
 import DocumentContext from './DocumentContext.js';
@@ -516,7 +517,8 @@ describe('Page', () => {
 
       const [page] = await onRenderSuccessPromise;
 
-      const pageCanvas = container.querySelector('.react-pdf__Page__canvas') as HTMLCanvasElement;
+      const pageCanvas = container.querySelector('.react-pdf__Page__canvas');
+      invariant(pageCanvas);
 
       const { width, height } = window.getComputedStyle(pageCanvas);
 
@@ -542,7 +544,8 @@ describe('Page', () => {
 
       const [page] = await onRenderSuccessPromise;
 
-      const pageCanvas = container.querySelector('.react-pdf__Page__canvas') as HTMLCanvasElement;
+      const pageCanvas = container.querySelector('.react-pdf__Page__canvas');
+      invariant(pageCanvas);
 
       const { width, height } = window.getComputedStyle(pageCanvas);
 
@@ -1056,7 +1059,9 @@ describe('Page', () => {
       pdf,
     });
 
-    const page = container.querySelector('.react-pdf__Page') as HTMLDivElement;
+    const page = container.querySelector('.react-pdf__Page');
+    invariant(page);
+
     await userEvent.click(page);
 
     expect(onClick).toHaveBeenCalled();
@@ -1074,7 +1079,9 @@ describe('Page', () => {
       pdf,
     });
 
-    const page = container.querySelector('.react-pdf__Page') as HTMLDivElement;
+    const page = container.querySelector<HTMLDivElement>('.react-pdf__Page');
+    invariant(page);
+
     triggerTouchStart(page);
 
     expect(onTouchStart).toHaveBeenCalled();

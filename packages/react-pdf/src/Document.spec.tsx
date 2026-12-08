@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-react';
 import * as React from 'react';
 import { createRef, StrictMode, Suspense, useMemo, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
+import invariant from 'tiny-invariant';
 
 import DocumentContext from './DocumentContext.js';
 import Page from './Page.js';
@@ -724,9 +725,9 @@ describe('Document', () => {
 
         await onRenderAnnotationLayerSuccessPromise;
 
-        const link = container.querySelector('a') as HTMLAnchorElement;
+        const link = container.querySelector('a');
 
-        expect(link.target).toBe(target);
+        expect(link?.target).toBe(target);
       },
     );
 
@@ -759,9 +760,9 @@ describe('Document', () => {
 
         await onRenderAnnotationLayerSuccessPromise;
 
-        const link = container.querySelector('a') as HTMLAnchorElement;
+        const link = container.querySelector('a');
 
-        expect(link.rel).toBe(rel);
+        expect(link?.rel).toBe(rel);
       },
     );
   });
@@ -771,7 +772,9 @@ describe('Document', () => {
 
     const { container } = await render(<Document onClick={onClick} suspense={false} />);
 
-    const document = container.querySelector('.react-pdf__Document') as HTMLDivElement;
+    const document = container.querySelector('.react-pdf__Document');
+    invariant(document);
+
     await userEvent.click(document);
 
     expect(onClick).toHaveBeenCalled();
@@ -786,7 +789,9 @@ describe('Document', () => {
 
     const { container } = await render(<Document onTouchStart={onTouchStart} suspense={false} />);
 
-    const document = container.querySelector('.react-pdf__Document') as HTMLDivElement;
+    const document = container.querySelector<HTMLDivElement>('.react-pdf__Document');
+    invariant(document);
+
     triggerTouchStart(document);
 
     expect(onTouchStart).toHaveBeenCalled();
