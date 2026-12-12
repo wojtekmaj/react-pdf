@@ -131,8 +131,27 @@ export default class LinkService extends SimpleLinkService {
   }
 
   /**
+   * Resolve a URL hash of the form `#page=<label>` or `#page=<number>` to a
+   * 1-based page number. Returns null if the hash names no page in the document.
+   */
+  getPageNumberFromHash(hash: string): number | null {
+    const match = hash.match(/^#page=(.+)$/);
+    if (!match?.[1]) {
+      return null;
+    }
+
+    let label: string;
+    try {
+      label = decodeURIComponent(match[1]);
+    } catch {
+      return null;
+    }
+
+    return this.getPageNumberFromLabel(label);
+  }
+
+  /**
    * Parse the URL hash and navigate to the specified page.
-   * Supports formats: #page=<label> or #page=<number>
    * Returns the page number if found, or null.
    */
   parseHashAndNavigate(): number | null {
@@ -140,26 +159,13 @@ export default class LinkService extends SimpleLinkService {
       return null;
     }
 
-    const hash = window.location.hash;
-    if (!hash) {
-      return null;
-    }
-
-    // Parse #page=<label> format
-    const match = hash.match(/^#page=(.+)$/);
-    if (!match?.[1]) {
-      return null;
-    }
-
-    const label = decodeURIComponent(match[1]);
-    const pageNumber = this.getPageNumberFromLabel(label);
+    const pageNumber = this.getPageNumberFromHash(window.location.hash);
 
     if (pageNumber !== null) {
       this.goToPage(pageNumber);
-      return pageNumber;
     }
 
-    return null;
+    return pageNumber;
   }
 
   override setHistory(): void {
