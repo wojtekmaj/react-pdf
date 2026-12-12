@@ -19,17 +19,18 @@
   },
   "license": "MIT",
   "dependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-error-boundary": "^6.1.5",
     "react-pdf": "workspace:packages/react-pdf",
     "tiny-invariant": "^1.0.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.2.2",
-    "@types/react": "*",
-    "@vitejs/plugin-react": "^4.6.0",
-    "typescript": "^5.9.2",
-    "vite": "^7.1.11",
-    "vite-plugin-static-copy": "^3.1.2"
+    "@biomejs/biome": "2.6.8",
+    "@types/react": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.7",
+    "vite-plugin-static-copy": "^4.0.1"
   }
 }

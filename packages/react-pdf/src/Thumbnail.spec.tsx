@@ -1,7 +1,8 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { createRef } from 'react';
+import { createRef, Suspense } from 'react';
+import invariant from 'tiny-invariant';
 
 import DocumentContext from './DocumentContext.js';
 import { pdfjs } from './index.test.js';
@@ -11,17 +12,29 @@ import Thumbnail from './Thumbnail.js';
 import failingPdf from '../../../__mocks__/_failing_pdf.js';
 import silentlyFailingPdf from '../../../__mocks__/_silently_failing_pdf.js';
 
-import { loadPDF, makeAsyncCallback, muteConsole, restoreConsole } from '../../../test-utils.js';
+import {
+  createDeferred,
+  loadPDF,
+  makeAsyncCallback,
+  muteConsole,
+  restoreConsole,
+} from '../../../test-utils.js';
 
-import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
+import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import type { DocumentContextType, PageCallback } from './shared/types.js';
 
 const pdfFile = await loadPDF('../../__mocks__/_pdf.pdf');
 const pdfFile2 = await loadPDF('../../__mocks__/_pdf2.pdf');
 
+function createPdfThatNeverLoads(): PDFDocumentProxy {
+  return {
+    getPage: () => new Promise(() => {}),
+  } as unknown as PDFDocumentProxy;
+}
+
 async function renderWithContext(children: React.ReactNode, context: Partial<DocumentContextType>) {
   const { rerender, ...otherResult } = await render(
-    <DocumentContext.Provider value={context as DocumentContextType}>
+    <DocumentContext.Provider value={{ suspense: false, ...context } as DocumentContextType}>
       {children}
     </DocumentContext.Provider>,
   );
@@ -33,7 +46,9 @@ async function renderWithContext(children: React.ReactNode, context: Partial<Doc
       nextContext: Partial<DocumentContextType> = context,
     ) =>
       await rerender(
-        <DocumentContext.Provider value={nextContext as DocumentContextType}>
+        <DocumentContext.Provider
+          value={{ suspense: false, ...nextContext } as DocumentContextType}
+        >
           {nextChildren}
         </DocumentContext.Provider>,
       ),
@@ -182,7 +197,9 @@ describe('Thumbnail', () => {
 
       const { func: onLoadSuccess2, promise: onLoadSuccessPromise2 } = makeAsyncCallback();
 
-      await rerender(<Thumbnail onLoadSuccess={onLoadSuccess2} pageIndex={0} />, { pdf: pdf2 });
+      await rerender(<Thumbnail onLoadSuccess={onLoadSuccess2} pageIndex={0} />, {
+        pdf: pdf2,
+      });
 
       await expect(onLoadSuccessPromise2).resolves.toMatchObject([desiredLoadedThumbnail3]);
     });
@@ -203,7 +220,9 @@ describe('Thumbnail', () => {
 
       const { func: onLoadSuccess2, promise: onLoadSuccessPromise2 } = makeAsyncCallback();
 
-      await rerender(<Thumbnail onLoadSuccess={onLoadSuccess2} pageIndex={1} />, { pdf });
+      await rerender(<Thumbnail onLoadSuccess={onLoadSuccess2} pageIndex={1} />, {
+        pdf,
+      });
 
       await expect(onLoadSuccessPromise2).resolves.toMatchObject([desiredLoadedThumbnail2]);
     });
@@ -243,6 +262,47 @@ describe('Thumbnail', () => {
       });
 
       expect(inputRef.current).toBeInstanceOf(HTMLDivElement);
+    });
+
+    it('applies no-data class to its page wrapper when given neither pageIndex nor pageNumber', async () => {
+      muteConsole();
+
+      const { container } = await renderWithContext(<Thumbnail />, { pdf });
+
+      const wrapper = container.querySelector('.react-pdf__Thumbnail__page');
+
+      expect(wrapper).toHaveClass('react-pdf__Thumbnail__page--no-data');
+
+      restoreConsole();
+    });
+
+    it('applies loading class to its page wrapper when loading a page', async () => {
+      const { container } = await renderWithContext(<Thumbnail pageIndex={0} />, {
+        pdf: createPdfThatNeverLoads(),
+      });
+
+      const wrapper = container.querySelector('.react-pdf__Thumbnail__page');
+
+      expect(wrapper).toHaveClass('react-pdf__Thumbnail__page--loading');
+    });
+
+    it('applies error class to its page wrapper when failed to load a page', async () => {
+      const { func: onLoadError, promise: onLoadErrorPromise } = makeAsyncCallback();
+
+      muteConsole();
+
+      const { container } = await renderWithContext(
+        <Thumbnail onLoadError={onLoadError} pageIndex={0} />,
+        { pdf: failingPdf },
+      );
+
+      await onLoadErrorPromise;
+
+      const wrapper = container.querySelector('.react-pdf__Thumbnail__page');
+
+      expect(wrapper).toHaveClass('react-pdf__Thumbnail__page--error');
+
+      restoreConsole();
     });
 
     it('passes canvas element to ThumbnailCanvas properly', async () => {
@@ -305,24 +365,30 @@ describe('Thumbnail', () => {
       restoreConsole();
     });
 
-    it('renders "Loading page…" when loading a page', () => {
-      renderWithContext(<Thumbnail pageIndex={0} />, { pdf });
+    it('renders "Loading page…" when loading a page', async () => {
+      await renderWithContext(<Thumbnail pageIndex={0} />, {
+        pdf: createPdfThatNeverLoads(),
+      });
 
       const loading = page.getByText('Loading page…');
 
       expect(loading).toBeInTheDocument();
     });
 
-    it('renders custom loading message when loading a page and loading prop is given', () => {
-      renderWithContext(<Thumbnail loading="Loading" pageIndex={0} />, { pdf });
+    it('renders custom loading message when loading a page and loading prop is given', async () => {
+      await renderWithContext(<Thumbnail loading="Loading" pageIndex={0} />, {
+        pdf: createPdfThatNeverLoads(),
+      });
 
       const loading = page.getByText('Loading', { exact: true });
 
       expect(loading).toBeInTheDocument();
     });
 
-    it('renders custom loading message when loading a page and loading prop is given as a function', () => {
-      renderWithContext(<Thumbnail loading={() => 'Loading'} pageIndex={0} />, { pdf });
+    it('renders custom loading message when loading a page and loading prop is given as a function', async () => {
+      await renderWithContext(<Thumbnail loading={() => 'Loading'} pageIndex={0} />, {
+        pdf: createPdfThatNeverLoads(),
+      });
 
       const loading = page.getByText('Loading', { exact: true });
 
@@ -357,9 +423,8 @@ describe('Thumbnail', () => {
 
       const [page] = await onRenderSuccessPromise;
 
-      const pageCanvas = container.querySelector(
-        '.react-pdf__Thumbnail__page__canvas',
-      ) as HTMLCanvasElement;
+      const pageCanvas = container.querySelector('.react-pdf__Thumbnail__page__canvas');
+      invariant(pageCanvas);
 
       const { width, height } = window.getComputedStyle(pageCanvas);
 
@@ -382,9 +447,8 @@ describe('Thumbnail', () => {
 
       const [page] = await onRenderSuccessPromise;
 
-      const pageCanvas = container.querySelector(
-        '.react-pdf__Thumbnail__page__canvas',
-      ) as HTMLCanvasElement;
+      const pageCanvas = container.querySelector('.react-pdf__Thumbnail__page__canvas');
+      invariant(pageCanvas);
 
       const { width, height } = window.getComputedStyle(pageCanvas);
 
@@ -640,7 +704,9 @@ describe('Thumbnail', () => {
       pdf,
     });
 
-    const page = container.querySelector('.react-pdf__Thumbnail__page') as HTMLDivElement;
+    const page = container.querySelector('.react-pdf__Thumbnail__page');
+    invariant(page);
+
     await userEvent.click(page);
 
     expect(onClick).toHaveBeenCalled();
@@ -658,9 +724,55 @@ describe('Thumbnail', () => {
       pdf,
     });
 
-    const page = container.querySelector('.react-pdf__Thumbnail__page') as HTMLDivElement;
+    const page = container.querySelector<HTMLDivElement>('.react-pdf__Thumbnail__page');
+    invariant(page);
+
     triggerTouchStart(page);
 
     expect(onTouchStart).toHaveBeenCalled();
+  });
+
+  describe('Suspense', () => {
+    const documents: PDFDocumentLoadingTask[] = [];
+
+    async function loadDocument(data = pdfFile.arrayBuffer): Promise<PDFDocumentProxy> {
+      const task = pdfjs.getDocument({ data });
+      documents.push(task);
+
+      return task.promise;
+    }
+
+    afterAll(async () => {
+      await Promise.all(documents.map((task) => task.destroy()));
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    let loadedPage: PDFPageProxy;
+
+    beforeAll(async () => {
+      const pdf = await loadDocument();
+      loadedPage = await pdf.getPage(1);
+    });
+
+    it('suspends thumbnails by default', async () => {
+      const pdf = await loadDocument();
+      const pending = createDeferred<PDFPageProxy>();
+      vi.spyOn(pdf, 'getPage').mockReturnValue(pending.promise);
+
+      await render(
+        <Suspense fallback={<p>Thumbnail loader</p>}>
+          <Thumbnail pageNumber={1} pdf={pdf} renderMode="none">
+            <p>Thumbnail ready</p>
+          </Thumbnail>
+        </Suspense>,
+      );
+
+      await expect.element(page.getByText('Thumbnail loader')).toBeVisible();
+      pending.resolve(loadedPage);
+      await expect.element(page.getByText('Thumbnail ready')).toBeVisible();
+    });
   });
 });

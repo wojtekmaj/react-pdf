@@ -7,6 +7,7 @@ import * as pdfjs from 'pdfjs-dist';
 import invariant from 'tiny-invariant';
 import warning from 'warning';
 
+import useErrorBoundaryReporter from '../shared/hooks/useErrorBoundaryReporter.js';
 import usePageContext from '../shared/hooks/usePageContext.js';
 import useResolver from '../shared/hooks/useResolver.js';
 
@@ -16,6 +17,97 @@ import type { TextContent, TextItem, TextMarkedContent } from 'pdfjs-dist/types/
 
 function isTextItem(item: TextItem | TextMarkedContent): item is TextItem {
   return 'str' in item;
+}
+
+const BLOCKED_CUSTOM_TEXT_TAGS = new Set([
+  'base',
+  'embed',
+  'iframe',
+  'link',
+  'meta',
+  'object',
+  'script',
+  'style',
+  'template',
+]);
+
+const URL_ATTRIBUTES = new Set(['action', 'formaction', 'href', 'poster', 'src', 'xlink:href']);
+
+function isDangerousUrl(value: string): boolean {
+  let normalizedValue = '';
+
+  for (const char of value) {
+    const charCode = char.charCodeAt(0);
+
+    if (charCode <= 32 || charCode === 127) {
+      continue;
+    }
+
+    normalizedValue += char.toLowerCase();
+  }
+
+  return (
+    normalizedValue.startsWith('data:') ||
+    normalizedValue.startsWith('javascript:') ||
+    normalizedValue.startsWith('vbscript:')
+  );
+}
+
+function isElementNode(node: Node): node is Element {
+  return node.nodeType === Node.ELEMENT_NODE;
+}
+
+function isHtmlElement(node: Node): node is HTMLElement {
+  return isElementNode(node) && node instanceof HTMLElement;
+}
+
+function isBlockedCustomTextElement(node: Node): boolean {
+  return isHtmlElement(node) && BLOCKED_CUSTOM_TEXT_TAGS.has(node.tagName.toLowerCase());
+}
+
+function sanitizeCustomHtmlElement(element: HTMLElement): HTMLElement {
+  const sanitizedElement = document.createElement(element.tagName.toLowerCase());
+
+  Array.from(element.attributes).forEach((attribute) => {
+    const attributeName = attribute.name.toLowerCase();
+
+    if (attributeName.startsWith('on') || attributeName === 'srcdoc') {
+      return;
+    }
+
+    if (URL_ATTRIBUTES.has(attributeName) && isDangerousUrl(attribute.value)) {
+      return;
+    }
+
+    sanitizedElement.setAttribute(attribute.name, attribute.value);
+  });
+
+  Array.from(element.childNodes).forEach((child) => {
+    sanitizedElement.append(sanitizeCustomTextNode(child));
+  });
+
+  return sanitizedElement;
+}
+
+function sanitizeCustomTextNode(node: ChildNode): Node {
+  if (isHtmlElement(node) && !isBlockedCustomTextElement(node)) {
+    return sanitizeCustomHtmlElement(node);
+  }
+
+  return document.createTextNode(node.textContent ?? '');
+}
+
+function renderSafeCustomText(target: Element, content: string): void {
+  const template = document.createElement('template');
+  template.innerHTML = content;
+
+  const sanitizedFragment = document.createDocumentFragment();
+
+  Array.from(template.content.childNodes).forEach((child) => {
+    sanitizedFragment.append(sanitizeCustomTextNode(child));
+  });
+
+  target.replaceChildren(sanitizedFragment);
 }
 
 export default function TextLayer(): React.ReactElement {
@@ -34,11 +126,14 @@ export default function TextLayer(): React.ReactElement {
     pageNumber,
     rotate,
     scale,
+    suspense = true,
   } = pageContext;
+
+  const reportError = useErrorBoundaryReporter(suspense);
 
   invariant(page, 'Attempted to load page text content, but no page was specified.');
 
-  const [textContentState, textContentDispatch] = useResolver<TextContent>();
+  const [textContentState, textContentDispatch] = useResolver<TextContent>(page);
   const { value: textContent, error: textContentError } = textContentState;
   const layerElement = useRef<HTMLDivElement>(null);
 
@@ -80,14 +175,6 @@ export default function TextLayer(): React.ReactElement {
     }
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: useEffect intentionally triggered on page change
-  useEffect(
-    function resetTextContent() {
-      textContentDispatch({ type: 'RESET' });
-    },
-    [page, textContentDispatch],
-  );
-
   useEffect(
     function loadTextContent() {
       if (!page) {
@@ -110,7 +197,6 @@ export default function TextLayer(): React.ReactElement {
     [page, textContentDispatch],
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Omitted callbacks so they are not called every time they change
   useEffect(() => {
     if (textContent === undefined) {
       return;
@@ -123,6 +209,12 @@ export default function TextLayer(): React.ReactElement {
 
     onLoadSuccess();
   }, [textContent]);
+
+  useEffect(() => {
+    if (suspense && textContentError) {
+      reportError(textContentError);
+    }
+  }, [textContentError, reportError, suspense]);
 
   /**
    * Called when a text layer is rendered successfully
@@ -147,8 +239,10 @@ export default function TextLayer(): React.ReactElement {
       if (onRenderTextLayerError) {
         onRenderTextLayerError(error);
       }
+
+      reportError(error);
     },
-    [onRenderTextLayerError],
+    [onRenderTextLayerError, reportError],
   );
 
   function onMouseDown() {
@@ -230,7 +324,7 @@ export default function TextLayer(): React.ReactElement {
                 ...item,
               });
 
-              child.innerHTML = content;
+              renderSafeCustomText(child, content);
               index += item.str && item.hasEOL ? 2 : 1;
             });
           }
@@ -249,6 +343,7 @@ export default function TextLayer(): React.ReactElement {
       page,
       pageIndex,
       pageNumber,
+      suspense,
       textContent,
       viewport,
     ],

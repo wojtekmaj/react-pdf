@@ -14,25 +14,27 @@
   "license": "MIT",
   "dependencies": {
     "@wojtekmaj/react-hooks": "^2.0.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-error-boundary": "^6.1.5",
     "react-pdf": "latest"
   },
   "devDependencies": {
-    "@babel/core": "^7.27.4",
-    "@babel/preset-env": "^7.27.2",
-    "@babel/preset-react": "^7.27.1",
-    "@babel/preset-typescript": "^7.27.1",
+    "@babel/core": "^7.29.6",
+    "@babel/preset-env": "^7.29.5",
+    "@babel/preset-react": "^7.28.5",
+    "@babel/preset-typescript": "^7.28.5",
     "@types/node": "*",
-    "babel-loader": "^9.0.1",
-    "copy-webpack-plugin": "^11.0.0",
-    "css-loader": "^6.0.0",
-    "html-webpack-plugin": "^5.1.0",
+    "babel-loader": "^10.1.1",
+    "copy-webpack-plugin": "^14.0.0",
+    "css-loader": "^7.1.4",
+    "html-webpack-plugin": "^5.6.7",
     "style-loader": "^3.0.0",
     "ts-node": "^10.9.1",
-    "typescript": "^5.9.2",
-    "webpack": "^5.94.0",
+    "typescript": "^7.0.2",
+    "webpack": "^5.104.1",
     "webpack-cli": "^5.0.0",
-    "webpack-dev-server": "^5.2.1"
-  }
+    "webpack-dev-server": "^6.0.0"
+  },
+  "packageManager": "yarn@4.17.1"
 }

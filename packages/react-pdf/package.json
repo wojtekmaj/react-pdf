@@ -1,6 +1,6 @@
 {
   "name": "react-pdf",
-  "version": "10.3.0",
+  "version": "11.1.0",
   "description": "Display PDFs in your React app as easily as if they were images.",
   "type": "module",
   "sideEffects": [
@@ -39,32 +39,35 @@
   "dependencies": {
     "clsx": "^2.0.0",
     "dequal": "^2.0.3",
+    "es-toolkit": "^1.52.0",
     "make-cancellable-promise": "^2.0.0",
     "make-event-props": "^2.0.0",
     "merge-refs": "^2.0.0",
-    "pdfjs-dist": "5.4.296",
+    "pdfjs-dist": "6.5.438",
     "tiny-invariant": "^1.0.0",
     "warning": "^4.0.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.2.2",
+    "@biomejs/biome": "2.6.8",
     "@types/node": "*",
-    "@types/react": "*",
-    "@types/react-dom": "*",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
     "@types/warning": "^3.0.0",
-    "@vitest/browser-playwright": "^4.0.1",
+    "@vitest/browser-playwright": "^5.1.1",
     "cpy-cli": "^5.0.0",
-    "playwright": "^1.55.1",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "typescript": "^5.9.2",
-    "vitest": "^4.0.1",
-    "vitest-browser-react": "^2.0.0"
+    "playwright": "^1.60.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-error-boundary": "^6.1.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.7",
+    "vitest": "^5.1.1",
+    "vitest-browser-react": "^2.3.0"
   },
   "peerDependencies": {
-    "@types/react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0",
-    "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0",
-    "react-dom": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
+    "@types/react": "^19.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "peerDependenciesMeta": {
     "@types/react": {

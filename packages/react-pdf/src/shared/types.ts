@@ -135,6 +135,11 @@ export type PasswordResponse = (typeof PasswordResponses)[keyof typeof PasswordR
 
 export type Options = NullableObject<Omit<DocumentInitParameters, KeyOfUnion<Source>>>;
 
+export type PageColors = {
+  background: string;
+  foreground: string;
+};
+
 /* Context types */
 export type DocumentContextType = {
   imageResourcesPath?: ImageResourcesPath;
@@ -144,6 +149,7 @@ export type DocumentContextType = {
   registerPage: RegisterPage;
   renderMode?: RenderMode;
   rotate?: number | null;
+  suspense?: boolean;
   unregisterPage: UnregisterPage;
 } | null;
 
@@ -166,12 +172,14 @@ export type PageContextType = {
   onRenderTextLayerError?: OnRenderTextLayerError;
   onRenderTextLayerSuccess?: OnRenderTextLayerSuccess;
   page: PDFPageProxy | false | undefined;
+  pageColors?: PageColors;
   pageIndex: number;
   pageNumber: number;
   renderForms: boolean;
   renderTextLayer: boolean;
   rotate: number;
   scale: number;
+  suspense?: boolean;
 } | null;
 
 export type OutlineContextType = {

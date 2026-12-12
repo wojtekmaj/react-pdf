@@ -1,6 +1,5 @@
-import path from 'node:path';
 import { createRequire } from 'node:module';
-
+import path from 'node:path';
 import { defineConfig, normalizePath } from 'vite';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 
@@ -19,9 +18,21 @@ export default defineConfig({
   plugins: [
     viteStaticCopy({
       targets: [
-        { src: cMapsDir, dest: '' },
-        { src: standardFontsDir, dest: '' },
-        { src: wasmDir, dest: '' },
+        {
+          src: cMapsDir,
+          dest: 'cmaps',
+          rename: { stripBase: true },
+        },
+        {
+          src: standardFontsDir,
+          dest: 'standard_fonts',
+          rename: { stripBase: true },
+        },
+        {
+          src: wasmDir,
+          dest: 'wasm',
+          rename: { stripBase: true },
+        },
       ],
     }),
   ],

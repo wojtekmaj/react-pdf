@@ -12,10 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { EventBus, SimpleLinkService } from 'pdfjs-dist/web/pdf_viewer.mjs';
 import invariant from 'tiny-invariant';
 
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import type { IPDFLinkService } from 'pdfjs-dist/types/web/interfaces.js';
 import type {
   Dest,
   ExternalLinkRel,
@@ -31,32 +31,26 @@ type PDFViewer = {
   scrollPageIntoView: (args: ScrollPageIntoViewArgs) => void;
 };
 
-export default class LinkService implements IPDFLinkService {
-  externalLinkEnabled: boolean;
-  externalLinkRel?: ExternalLinkRel;
-  externalLinkTarget?: ExternalLinkTarget;
-  isInPresentationMode: boolean;
-  pdfDocument?: PDFDocumentProxy | null;
-  pdfViewer?: PDFViewer | null;
-  pageLabels: (string | null)[] | null;
-  private _syncHashEnabled: boolean;
+export default class LinkService extends SimpleLinkService {
+  declare pdfDocument: PDFDocumentProxy | null;
+  declare pdfViewer: PDFViewer | null;
+
+  #externalLinkRel?: ExternalLinkRel;
+  #externalLinkTarget?: ExternalLinkTarget;
+
+  pageLabels: (string | null)[] | null = null;
+
+  #syncHashEnabled = false;
 
   constructor() {
-    this.externalLinkEnabled = true;
-    this.externalLinkRel = undefined;
-    this.externalLinkTarget = undefined;
-    this.isInPresentationMode = false;
-    this.pdfDocument = undefined;
-    this.pdfViewer = undefined;
-    this.pageLabels = null;
-    this._syncHashEnabled = false;
+    super({ eventBus: new EventBus() });
   }
 
   /**
    * Enable or disable URL hash synchronization.
    */
   setSyncHashEnabled(enabled: boolean): void {
-    this._syncHashEnabled = enabled;
+    this.#syncHashEnabled = enabled;
   }
 
   /**
@@ -71,24 +65,17 @@ export default class LinkService implements IPDFLinkService {
    * Returns the 1-based page number, or null if not found.
    */
   getPageNumberFromLabel(label: string): number | null {
-    if (!this.pageLabels) {
-      // No labels available, try parsing as number
-      const pageNum = parseInt(label, 10);
-      if (!isNaN(pageNum) && pageNum >= 1 && pageNum <= this.pagesCount) {
-        return pageNum;
-      }
-      return null;
-    }
-
     // Search for the label in the labels array
-    const index = this.pageLabels.findIndex((l) => l === label);
-    if (index !== -1) {
-      return index + 1; // Convert 0-based index to 1-based page number
+    if (this.pageLabels) {
+      const index = this.pageLabels.indexOf(label);
+      if (index !== -1) {
+        return index + 1; // Convert 0-based index to 1-based page number
+      }
     }
 
     // If not found as label, try parsing as number
-    const pageNum = parseInt(label, 10);
-    if (!isNaN(pageNum) && pageNum >= 1 && pageNum <= this.pagesCount) {
+    const pageNum = Number.parseInt(label, 10);
+    if (!Number.isNaN(pageNum) && pageNum >= 1 && pageNum <= this.pagesCount) {
       return pageNum;
     }
 
@@ -100,34 +87,31 @@ export default class LinkService implements IPDFLinkService {
    * Returns the label, or the page number as string if no label exists.
    */
   getPageLabel(pageNumber: number): string {
-    if (this.pageLabels && this.pageLabels[pageNumber - 1]) {
-      return this.pageLabels[pageNumber - 1] as string;
-    }
-    return String(pageNumber);
+    return this.pageLabels?.[pageNumber - 1] || String(pageNumber);
   }
 
-  setDocument(pdfDocument: PDFDocumentProxy): void {
+  override setDocument(pdfDocument: PDFDocumentProxy): void {
     this.pdfDocument = pdfDocument;
   }
 
-  setViewer(pdfViewer: PDFViewer): void {
+  override setViewer(pdfViewer: PDFViewer): void {
     this.pdfViewer = pdfViewer;
   }
 
   setExternalLinkRel(externalLinkRel?: ExternalLinkRel): void {
-    this.externalLinkRel = externalLinkRel;
+    this.#externalLinkRel = externalLinkRel;
   }
 
   setExternalLinkTarget(externalLinkTarget?: ExternalLinkTarget): void {
-    this.externalLinkTarget = externalLinkTarget;
+    this.#externalLinkTarget = externalLinkTarget;
   }
 
   /**
    * Update the URL hash with the current page label.
    * Called when navigation occurs if hash sync is enabled.
    */
-  setHash(hash?: string): void {
-    if (!this._syncHashEnabled) {
+  override setHash(hash?: string): void {
+    if (!this.#syncHashEnabled) {
       return;
     }
 
@@ -166,7 +150,7 @@ export default class LinkService implements IPDFLinkService {
 
     // Parse #page=<label> format
     const match = hash.match(/^#page=(.+)$/);
-    if (!match || !match[1]) {
+    if (!match?.[1]) {
       return null;
     }
 
@@ -181,41 +165,45 @@ export default class LinkService implements IPDFLinkService {
     return null;
   }
 
-  setHistory(): void {
+  override setHistory(): void {
     // Intentionally empty
   }
 
-  get pagesCount(): number {
+  override get isInPresentationMode(): boolean {
+    return false;
+  }
+
+  override get rotation(): number {
+    return 0;
+  }
+
+  override set rotation(_value: number) {
+    // Intentionally empty
+  }
+
+  override get pagesCount(): number {
     return this.pdfDocument ? this.pdfDocument.numPages : 0;
   }
 
-  get page(): number {
+  override get page(): number {
     invariant(this.pdfViewer, 'PDF viewer is not initialized.');
 
     return this.pdfViewer.currentPageNumber || 0;
   }
 
-  set page(value: number) {
+  override set page(value: number) {
     invariant(this.pdfViewer, 'PDF viewer is not initialized.');
 
     this.pdfViewer.currentPageNumber = value;
   }
 
-  get rotation(): number {
-    return 0;
-  }
-
-  set rotation(_value) {
-    // Intentionally empty
-  }
-
-  addLinkAttributes(link: HTMLAnchorElement, url: string, newWindow: boolean): void {
+  override addLinkAttributes(link: HTMLAnchorElement, url: string, newWindow?: boolean): void {
     link.href = url;
-    link.rel = this.externalLinkRel || DEFAULT_LINK_REL;
-    link.target = newWindow ? '_blank' : this.externalLinkTarget || '';
+    link.rel = this.#externalLinkRel || DEFAULT_LINK_REL;
+    link.target = newWindow ? '_blank' : this.#externalLinkTarget || '';
   }
 
-  goToDestination(dest: Dest): Promise<void> {
+  override goToDestination(dest: Dest): Promise<void> {
     return new Promise<ResolvedDest | null>((resolve) => {
       invariant(this.pdfDocument, 'PDF document not loaded.');
 
@@ -269,7 +257,7 @@ export default class LinkService implements IPDFLinkService {
     });
   }
 
-  goToPage(pageNumber: number): void {
+  override goToPage(pageNumber: number): void {
     const pageIndex = pageNumber - 1;
 
     invariant(this.pdfViewer, 'PDF viewer is not initialized.');
@@ -285,7 +273,7 @@ export default class LinkService implements IPDFLinkService {
     });
   }
 
-  goToXY(): void {
+  override goToXY(): void {
     // Intentionally empty
   }
 
@@ -293,19 +281,15 @@ export default class LinkService implements IPDFLinkService {
     // Intentionally empty
   }
 
-  getDestinationHash(): string {
+  override getDestinationHash(): string {
     return '#';
   }
 
-  getAnchorUrl(): string {
+  override getAnchorUrl(): string {
     return '#';
   }
 
-  executeNamedAction(): void {
-    // Intentionally empty
-  }
-
-  executeSetOCGState(): void {
+  override executeNamedAction(): void {
     // Intentionally empty
   }
 
@@ -319,5 +303,9 @@ export default class LinkService implements IPDFLinkService {
 
   navigateTo(dest: Dest): void {
     this.goToDestination(dest);
+  }
+
+  override async executeSetOCGState(): Promise<void> {
+    // Intentionally empty
   }
 }

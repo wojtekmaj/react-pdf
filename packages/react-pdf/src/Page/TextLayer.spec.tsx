@@ -1,5 +1,7 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { page as browserPage } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { ErrorBoundary } from 'react-error-boundary';
 
 import { pdfjs } from '../index.test.js';
 import PageContext from '../PageContext.js';
@@ -11,14 +13,17 @@ import { loadPDF, makeAsyncCallback, muteConsole, restoreConsole } from '../../.
 
 import type { PDFPageProxy } from 'pdfjs-dist';
 import type { TextContent } from 'pdfjs-dist/types/src/display/api.js';
-import type { PageContextType } from '../shared/types.js';
+import type { FallbackProps } from 'react-error-boundary';
+import type { CustomTextRenderer, PageContextType } from '../shared/types.js';
 
 const pdfFile = await loadPDF('../../__mocks__/_pdf.pdf');
 const untaggedPdfFile = await loadPDF('../../__mocks__/_untagged.pdf');
 
 async function renderWithContext(children: React.ReactNode, context: Partial<PageContextType>) {
   const { rerender, ...otherResult } = await render(
-    <PageContext.Provider value={context as PageContextType}>{children}</PageContext.Provider>,
+    <PageContext.Provider value={{ suspense: false, ...context } as PageContextType}>
+      {children}
+    </PageContext.Provider>,
   );
 
   return {
@@ -35,10 +40,22 @@ async function renderWithContext(children: React.ReactNode, context: Partial<Pag
   };
 }
 
+function getRenderedTextItemCount(items: TextContent['items']) {
+  const textItems = items.filter((item) => 'str' in item);
+  const spans = textItems.filter((item) => item.str);
+  const lineBreaks = textItems.filter((item) => item.hasEOL);
+
+  return spans.length + lineBreaks.length;
+}
+
 function getTextItems(container: HTMLElement) {
   const wrapper = container.firstElementChild as HTMLDivElement;
 
   return wrapper.querySelectorAll('[role="presentation"]');
+}
+
+function renderError({ error }: FallbackProps): React.ReactNode {
+  return <div role="alert">{error instanceof Error ? error.message : String(error)}</div>;
 }
 
 describe('TextLayer', () => {
@@ -150,7 +167,7 @@ describe('TextLayer', () => {
 
       const textItems = getTextItems(container);
 
-      expect(textItems).toHaveLength(desiredTextItems.length);
+      expect(textItems).toHaveLength(getRenderedTextItemCount(desiredTextItems));
     });
 
     it('renders text content properly given customTextRenderer', async () => {
@@ -171,7 +188,7 @@ describe('TextLayer', () => {
 
       const textItems = getTextItems(container);
 
-      expect(textItems).toHaveLength(desiredTextItems.length);
+      expect(textItems).toHaveLength(getRenderedTextItemCount(desiredTextItems));
     });
 
     it('maps textContent items to actual TextLayer children properly', async () => {
@@ -192,7 +209,7 @@ describe('TextLayer', () => {
       const { func: onRenderTextLayerSuccess2, promise: onRenderTextLayerSuccessPromise2 } =
         makeAsyncCallback();
 
-      const customTextRenderer = (item: { str: string }) => item.str;
+      const customTextRenderer: CustomTextRenderer = ({ str }: { str: string }) => str;
 
       await rerender(<TextLayer />, {
         customTextRenderer,
@@ -225,7 +242,7 @@ describe('TextLayer', () => {
 
       const textItems = getTextItems(container);
 
-      expect(textItems).toHaveLength(desiredTextItems.length);
+      expect(textItems).toHaveLength(getRenderedTextItemCount(desiredTextItems));
 
       expect(customTextRenderer).toHaveBeenCalledTimes(desiredTextItems.length);
       expect(customTextRenderer).toHaveBeenCalledWith(
@@ -252,7 +269,9 @@ describe('TextLayer', () => {
 
       await onRenderTextLayerSuccessPromise;
 
-      expect(container).toHaveTextContent('Test value');
+      const textItems = getTextItems(container);
+
+      expect(textItems[0]).toHaveTextContent('Test value');
     });
 
     it('renders text content properly given customTextRenderer and untagged document', async () => {
@@ -274,7 +293,181 @@ describe('TextLayer', () => {
 
       await onRenderTextLayerSuccessPromise;
 
-      expect(container).toHaveTextContent('Test value');
+      const textItems = getTextItems(container);
+
+      expect(textItems[0]).toHaveTextContent('Test value');
     });
+
+    it('renders HTML formatting from customTextRenderer output', async () => {
+      const { func: onRenderTextLayerSuccess, promise: onRenderTextLayerSuccessPromise } =
+        makeAsyncCallback();
+
+      const customTextRenderer: CustomTextRenderer = ({ str }: { str: string }) =>
+        str.replace(/ipsum/g, '<mark>ipsum</mark>');
+
+      const { container } = await renderWithContext(<TextLayer />, {
+        customTextRenderer,
+        onRenderTextLayerSuccess,
+        page,
+      });
+
+      expect.assertions(2);
+
+      await onRenderTextLayerSuccessPromise;
+
+      const highlightedText = container.querySelectorAll('mark');
+
+      expect(highlightedText.length).toBeGreaterThan(0);
+      expect(highlightedText[0]).toHaveTextContent('ipsum');
+    });
+
+    it('does not render blocked tags from customTextRenderer output', async () => {
+      const { func: onRenderTextLayerSuccess, promise: onRenderTextLayerSuccessPromise } =
+        makeAsyncCallback();
+
+      const windowWithBlockedTagFlag = window as typeof window & {
+        __reactPdfBlockedTagExecuted?: boolean;
+      };
+      windowWithBlockedTagFlag.__reactPdfBlockedTagExecuted = false;
+
+      const customTextRenderer: CustomTextRenderer = () =>
+        '<script>window.__reactPdfBlockedTagExecuted = true</script><mark>safe</mark>';
+
+      const { container } = await renderWithContext(<TextLayer />, {
+        customTextRenderer,
+        onRenderTextLayerSuccess,
+        page,
+      });
+
+      expect.assertions(3);
+
+      await onRenderTextLayerSuccessPromise;
+
+      expect(container.querySelector('script')).not.toBeInTheDocument();
+      expect(windowWithBlockedTagFlag.__reactPdfBlockedTagExecuted).toBe(false);
+      expect(container.querySelector('mark')).toHaveTextContent('safe');
+
+      delete windowWithBlockedTagFlag.__reactPdfBlockedTagExecuted;
+    });
+
+    it('does not execute scripts from customTextRenderer output', async () => {
+      const { func: onRenderTextLayerSuccess, promise: onRenderTextLayerSuccessPromise } =
+        makeAsyncCallback();
+
+      const customTextRenderer: CustomTextRenderer = () =>
+        'javascript:/*--></title></style></textarea></script></xmp><details open ontoggle=alert(1)>x</details>';
+
+      const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {
+        // Intentionally empty
+      });
+
+      const { container } = await renderWithContext(<TextLayer />, {
+        customTextRenderer,
+        onRenderTextLayerSuccess,
+        page,
+      });
+
+      expect.assertions(2);
+
+      await onRenderTextLayerSuccessPromise;
+
+      const detailsElement = container.querySelector('details');
+      detailsElement?.dispatchEvent(new Event('toggle', { bubbles: true }));
+
+      expect(detailsElement).not.toHaveAttribute('ontoggle');
+      expect(alertSpy).not.toHaveBeenCalled();
+
+      alertSpy.mockRestore();
+    });
+  });
+
+  describe('Suspense', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('reports an existing load error when Suspense is enabled without repeating the callback', async () => {
+      const failure = new Error('TextLayer failed');
+      const onError = vi.fn();
+      vi.spyOn(page, 'getTextContent').mockRejectedValue(failure);
+
+      const children = (
+        <ErrorBoundary fallbackRender={renderError}>
+          <TextLayer />
+        </ErrorBoundary>
+      );
+      const context = {
+        onGetTextError: onError,
+        page,
+        rotate: 0,
+        scale: 1,
+        suspense: false,
+      };
+
+      const { rerender } = await renderWithContext(children, context);
+
+      await expect.poll(() => onError).toHaveBeenCalledExactlyOnceWith(failure);
+
+      await rerender(children, { ...context, suspense: true });
+
+      await expect.element(browserPage.getByRole('alert')).toHaveTextContent(failure.message);
+      expect(onError).toHaveBeenCalledExactlyOnceWith(failure);
+    });
+
+    it('forwards asynchronous getTextContent failures to an Error Boundary', async () => {
+      const failure = new Error('TextLayer failed');
+      const onError = vi.fn();
+      vi.spyOn(page, 'getTextContent').mockRejectedValue(failure);
+
+      await renderWithContext(
+        <ErrorBoundary fallbackRender={renderError}>
+          <TextLayer />
+        </ErrorBoundary>,
+        {
+          onGetTextError: onError,
+          page,
+          rotate: 0,
+          scale: 1,
+          suspense: true,
+        },
+      );
+
+      await expect.element(browserPage.getByRole('alert')).toHaveTextContent(failure.message);
+      expect(onError).toHaveBeenCalledWith(failure);
+    });
+
+    it.each([true, false])(
+      'forwards rendering failures when Suspense is enabled (initial suspense=%s)',
+      async (suspense) => {
+        const failure = new Error('TextLayer failed');
+        const onError = vi.fn();
+        vi.spyOn(pdfjs.TextLayer.prototype, 'render').mockRejectedValue(failure);
+
+        const children = (
+          <ErrorBoundary fallbackRender={renderError}>
+            <TextLayer />
+          </ErrorBoundary>
+        );
+        const context = {
+          onRenderTextLayerError: onError,
+          page,
+          rotate: 0,
+          scale: 1,
+          suspense,
+        };
+
+        const { rerender } = await renderWithContext(children, context);
+
+        if (!suspense) {
+          await expect.poll(() => onError).toHaveBeenCalledExactlyOnceWith(failure);
+
+          // Switching modes retries rendering under the new error handling behavior.
+          await rerender(children, { ...context, suspense: true });
+        }
+
+        await expect.element(browserPage.getByRole('alert')).toHaveTextContent(failure.message);
+        expect(onError).toHaveBeenCalledWith(failure);
+      },
+    );
   });
 });

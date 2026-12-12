@@ -1,5 +1,6 @@
-import { isDataURI } from './shared/utils.js';
 import { useId } from 'react';
+
+import { isDataURI } from './shared/utils.js';
 
 import type { File, PassMethod } from './shared/types.js';
 
@@ -13,7 +14,6 @@ export default function PassingOptions({ file, passMethod, setPassMethod }: Pass
   const passNormalId = useId();
   const passObjectId = useId();
   const passStringId = useId();
-  const passBlobId = useId();
 
   const sourceType = (() => {
     if (file === null) {

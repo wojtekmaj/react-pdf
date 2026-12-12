@@ -8,6 +8,7 @@ import warning from 'warning';
 
 import StructTree from '../StructTree.js';
 
+import useErrorBoundaryReporter from '../shared/hooks/useErrorBoundaryReporter.js';
 import usePageContext from '../shared/hooks/usePageContext.js';
 
 import {
@@ -40,10 +41,14 @@ export default function Canvas(props: CanvasProps): React.ReactElement {
     page,
     renderForms,
     renderTextLayer,
+    pageColors,
     rotate,
     scale,
+    suspense = true,
   } = mergedProps;
   const { canvasRef } = props;
+
+  const reportError = useErrorBoundaryReporter(suspense);
 
   invariant(page, 'Attempted to render page canvas, but no page was specified.');
 
@@ -76,6 +81,8 @@ export default function Canvas(props: CanvasProps): React.ReactElement {
     if (onRenderErrorProps) {
       onRenderErrorProps(error);
     }
+
+    reportError(error);
   }
 
   const renderViewport = useMemo(
@@ -88,7 +95,6 @@ export default function Canvas(props: CanvasProps): React.ReactElement {
     [page, rotate, scale],
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Omitted callbacks so they are not called every time they change
   useEffect(
     function drawPageOnCanvas() {
       if (!page) {
@@ -111,10 +117,20 @@ export default function Canvas(props: CanvasProps): React.ReactElement {
       canvas.style.height = `${Math.floor(viewport.height)}px`;
       canvas.style.visibility = 'hidden';
 
+      const canvasContext = canvas.getContext('2d', { alpha: false });
+
+      if (!canvasContext) {
+        canvas.width = 0;
+        canvas.height = 0;
+        onRenderError(new Error('Failed to get 2D canvas context.'));
+        return;
+      }
+
       const renderContext: RenderParameters = {
         annotationMode: renderForms ? ANNOTATION_MODE.ENABLE_FORMS : ANNOTATION_MODE.ENABLE,
         canvas,
-        canvasContext: canvas.getContext('2d', { alpha: false }) as CanvasRenderingContext2D,
+        canvasContext,
+        pageColors,
         viewport: renderViewport,
       };
       if (canvasBackground) {
@@ -134,7 +150,7 @@ export default function Canvas(props: CanvasProps): React.ReactElement {
 
       return () => cancelRunningTask(runningTask);
     },
-    [canvasBackground, page, renderForms, renderViewport, viewport],
+    [canvasBackground, page, pageColors, renderForms, renderViewport, suspense, viewport],
   );
 
   const cleanup = useCallback(() => {
