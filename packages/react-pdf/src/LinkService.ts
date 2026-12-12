@@ -107,10 +107,10 @@ export default class LinkService extends SimpleLinkService {
   }
 
   /**
-   * Update the URL hash with the current page label.
-   * Called when navigation occurs if hash sync is enabled.
+   * Replace the URL hash with the given one.
+   * Does nothing unless hash sync is enabled.
    */
-  override setHash(hash?: string): void {
+  override setHash(hash: string): void {
     if (!this.#syncHashEnabled) {
       return;
     }
@@ -119,18 +119,7 @@ export default class LinkService extends SimpleLinkService {
       return;
     }
 
-    // If a hash is provided, use it directly
-    if (hash) {
-      window.history.replaceState(null, '', hash);
-      return;
-    }
-
-    // Otherwise, update hash based on current page
-    const pageNumber = this.page;
-    if (pageNumber > 0) {
-      const label = this.getPageLabel(pageNumber);
-      window.history.replaceState(null, '', `#page=${encodeURIComponent(label)}`);
-    }
+    window.history.replaceState(null, '', hash);
   }
 
   /**

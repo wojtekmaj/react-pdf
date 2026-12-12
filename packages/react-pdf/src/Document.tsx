@@ -452,9 +452,9 @@ const Document: React.ForwardRefExoticComponent<
     scrollPageIntoView: (args: ScrollPageIntoViewArgs) => {
       const { dest, pageNumber, pageIndex = pageNumber - 1 } = args;
 
-      // Update URL hash if sync is enabled
+      // Update URL hash to the page being navigated to, if sync is enabled
       if (syncUrlHash && enableUrlHash) {
-        linkService.current.setHash();
+        linkService.current.setPageHash(pageNumber);
       }
 
       // First, check if custom handling of onItemClick was provided

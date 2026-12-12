@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as React from 'react';
@@ -691,6 +691,66 @@ describe('Document', () => {
       instance.current.viewer.current.scrollPageIntoView({ dest, pageIndex, pageNumber });
 
       expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    describe('URL hash', () => {
+      function clearHash() {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+
+      beforeEach(clearHash);
+      afterEach(clearHash);
+
+      async function renderAndScrollTo(
+        props: Pick<React.ComponentProps<typeof Document>, 'enableUrlHash' | 'syncUrlHash'>,
+        pageNumber: number,
+      ) {
+        const { func: onLoadSuccess, promise: onLoadSuccessPromise } = makeAsyncCallback();
+
+        const instance = createRef<{
+          linkService: React.RefObject<LinkService>;
+          pages: React.RefObject<HTMLDivElement[]>;
+          viewer: React.RefObject<{ scrollPageIntoView: (args: ScrollPageIntoViewArgs) => void }>;
+        }>();
+
+        await render(
+          <Document
+            {...props}
+            file={pdfFile.file}
+            onItemClick={vi.fn()}
+            onLoadSuccess={onLoadSuccess}
+            ref={instance}
+            suspense={false}
+          />,
+        );
+
+        await onLoadSuccessPromise;
+
+        // Let the initial hash check that follows loading page labels run first
+        await new Promise((resolve) => {
+          setTimeout(resolve, 150);
+        });
+
+        invariant(instance.current?.viewer.current, 'Viewer ref is not set');
+
+        instance.current.viewer.current.scrollPageIntoView({
+          dest: [],
+          pageIndex: pageNumber - 1,
+          pageNumber,
+        });
+      }
+
+      it('writes the target page to the URL hash when syncUrlHash is set', async () => {
+        await renderAndScrollTo({ enableUrlHash: true, syncUrlHash: true }, 3);
+
+        expect(window.location.hash).toBe('#page=3');
+      });
+
+      it('does not write to the URL hash when syncUrlHash is not set', async () => {
+        await renderAndScrollTo({ enableUrlHash: true }, 3);
+
+        expect(window.location.hash).toBe('');
+      });
     });
   });
 
