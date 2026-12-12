@@ -425,6 +425,9 @@ const Document: React.ForwardRefExoticComponent<
 
   const pages = useRef<HTMLDivElement[]>([]);
 
+  // Page named by the URL hash at load time, waiting for that page to register
+  const pendingHashPage = useRef<number | null>(null);
+
   const prevFile = useRef<File | undefined>(undefined);
   const prevOptions = useRef<Options | undefined>(undefined);
 
@@ -542,20 +545,40 @@ const Document: React.ForwardRefExoticComponent<
 
     linkService.current.setDocument(pdf);
 
+    pendingHashPage.current = null;
+
     // Fetch page labels and set up URL hash handling
     if (enableUrlHash) {
       linkService.current.setSyncHashEnabled(syncUrlHash);
 
-      // Fetch page labels from the PDF
-      pdf.getPageLabels().then((labels) => {
-        linkService.current.setPageLabels(labels);
+      // Act on the hash the document was opened with, not one written while labels load
+      const hash = typeof window === 'undefined' ? '' : window.location.hash;
 
-        // After setting labels, try to navigate to the hash-specified page
-        // Use a small delay to ensure pages are registered
-        setTimeout(() => {
-          linkService.current.parseHashAndNavigate();
-        }, 100);
-      });
+      pdf
+        .getPageLabels()
+        .catch(() => null)
+        .then((labels) => {
+          // A different document was loaded in the meantime
+          if (linkService.current.pdfDocument !== pdf) {
+            return;
+          }
+
+          linkService.current.setPageLabels(labels);
+
+          const pageNumber = linkService.current.getPageNumberFromHash(hash);
+
+          if (pageNumber === null) {
+            return;
+          }
+
+          // onItemClick does its own navigation, so it needs no rendered page. Otherwise,
+          // scroll now if the page is rendered, or as soon as it registers.
+          if (onItemClick || pages.current[pageNumber - 1]) {
+            linkService.current.goToPage(pageNumber);
+          } else {
+            pendingHashPage.current = pageNumber;
+          }
+        });
     }
   }
 
@@ -599,6 +622,11 @@ const Document: React.ForwardRefExoticComponent<
 
   const registerPage = useCallback((pageIndex: number, ref: HTMLDivElement) => {
     pages.current[pageIndex] = ref;
+
+    if (pendingHashPage.current === pageIndex + 1) {
+      pendingHashPage.current = null;
+      linkService.current.goToPage(pageIndex + 1);
+    }
   }, []);
 
   const unregisterPage = useCallback((pageIndex: number) => {

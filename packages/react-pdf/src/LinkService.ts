@@ -150,24 +150,6 @@ export default class LinkService extends SimpleLinkService {
     return this.getPageNumberFromLabel(label);
   }
 
-  /**
-   * Parse the URL hash and navigate to the specified page.
-   * Returns the page number if found, or null.
-   */
-  parseHashAndNavigate(): number | null {
-    if (typeof window === 'undefined') {
-      return null;
-    }
-
-    const pageNumber = this.getPageNumberFromHash(window.location.hash);
-
-    if (pageNumber !== null) {
-      this.goToPage(pageNumber);
-    }
-
-    return pageNumber;
-  }
-
   override setHistory(): void {
     // Intentionally empty
   }
