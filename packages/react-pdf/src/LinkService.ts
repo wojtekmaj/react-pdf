@@ -134,6 +134,14 @@ export default class LinkService extends SimpleLinkService {
   }
 
   /**
+   * Update the URL hash to `#page=<label>` for the given page.
+   * Does nothing unless hash sync is enabled.
+   */
+  setPageHash(pageNumber: number): void {
+    this.setHash(`#page=${encodeURIComponent(this.getPageLabel(pageNumber))}`);
+  }
+
+  /**
    * Parse the URL hash and navigate to the specified page.
    * Supports formats: #page=<label> or #page=<number>
    * Returns the page number if found, or null.
