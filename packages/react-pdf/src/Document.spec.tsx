@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as React from 'react';
@@ -691,6 +691,151 @@ describe('Document', () => {
       instance.current.viewer.current.scrollPageIntoView({ dest, pageIndex, pageNumber });
 
       expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    describe('URL hash', () => {
+      function clearHash() {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+
+      beforeEach(clearHash);
+      afterEach(clearHash);
+
+      async function renderAndScrollTo(
+        props: Pick<React.ComponentProps<typeof Document>, 'enableUrlHash' | 'syncUrlHash'>,
+        pageNumber: number,
+      ) {
+        const { func: onLoadSuccess, promise: onLoadSuccessPromise } = makeAsyncCallback();
+
+        const instance = createRef<{
+          linkService: React.RefObject<LinkService>;
+          pages: React.RefObject<HTMLDivElement[]>;
+          viewer: React.RefObject<{ scrollPageIntoView: (args: ScrollPageIntoViewArgs) => void }>;
+        }>();
+
+        await render(
+          <Document
+            {...props}
+            file={pdfFile.file}
+            onItemClick={vi.fn()}
+            onLoadSuccess={onLoadSuccess}
+            ref={instance}
+            suspense={false}
+          />,
+        );
+
+        await onLoadSuccessPromise;
+
+        invariant(instance.current?.viewer.current, 'Viewer ref is not set');
+
+        instance.current.viewer.current.scrollPageIntoView({
+          dest: [],
+          pageIndex: pageNumber - 1,
+          pageNumber,
+        });
+      }
+
+      it('writes the target page to the URL hash when syncUrlHash is set', async () => {
+        await renderAndScrollTo({ enableUrlHash: true, syncUrlHash: true }, 3);
+
+        expect(window.location.hash).toBe('#page=3');
+      });
+
+      it('does not write to the URL hash when syncUrlHash is not set', async () => {
+        await renderAndScrollTo({ enableUrlHash: true }, 3);
+
+        expect(window.location.hash).toBe('');
+      });
+
+      function sleep(ms: number) {
+        return new Promise((resolve) => {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      it('scrolls to the page named in the URL hash once it renders, however late', async () => {
+        window.history.replaceState(null, '', '#page=3');
+
+        const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
+
+        const onLoadSuccess = vi.fn();
+
+        // pdfFile.file builds a new File on every read; reuse one so rerendering does not reload
+        const file = pdfFile.file;
+
+        const { rerender } = await render(
+          <Document enableUrlHash file={file} onLoadSuccess={onLoadSuccess} suspense={false} />,
+        );
+
+        await vi.waitFor(() => {
+          expect(onLoadSuccess).toHaveBeenCalled();
+        });
+
+        // Render the target page well after the document has loaded
+        await sleep(300);
+
+        expect(scrollIntoView).not.toHaveBeenCalled();
+
+        await rerender(
+          <Document enableUrlHash file={file} onLoadSuccess={onLoadSuccess} suspense={false}>
+            <Page pageNumber={3} renderMode="none" suspense={false} />
+          </Document>,
+        );
+
+        await vi.waitFor(() => {
+          expect(scrollIntoView).toHaveBeenCalledTimes(1);
+        });
+
+        expect(onLoadSuccess).toHaveBeenCalledTimes(1);
+
+        const scrolledElement = scrollIntoView.mock.contexts[0] as HTMLElement;
+
+        expect(scrolledElement.dataset.pageNumber).toBe('3');
+
+        scrollIntoView.mockRestore();
+      });
+
+      it('calls onItemClick with the page named in the URL hash without waiting for pages', async () => {
+        window.history.replaceState(null, '', '#page=3');
+
+        const onItemClick = vi.fn();
+
+        await render(
+          <Document enableUrlHash file={pdfFile.file} onItemClick={onItemClick} suspense={false} />,
+        );
+
+        await vi.waitFor(() => {
+          expect(onItemClick).toHaveBeenCalledTimes(1);
+        });
+
+        expect(onItemClick).toHaveBeenCalledWith(
+          expect.objectContaining({ pageIndex: 2, pageNumber: 3 }),
+        );
+      });
+
+      it('ignores a URL hash written after the document loaded', async () => {
+        const onItemClick = vi.fn();
+
+        const { func: onLoadSuccess, promise: onLoadSuccessPromise } = makeAsyncCallback();
+
+        await render(
+          <Document
+            enableUrlHash
+            file={pdfFile.file}
+            onItemClick={onItemClick}
+            onLoadSuccess={onLoadSuccess}
+            suspense={false}
+          />,
+        );
+
+        await onLoadSuccessPromise;
+
+        window.history.replaceState(null, '', '#page=3');
+
+        await sleep(300);
+
+        expect(onItemClick).not.toHaveBeenCalled();
+      });
     });
   });
 
