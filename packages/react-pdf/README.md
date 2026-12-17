@@ -497,7 +497,10 @@ Warning: No ICC color space support due to missing `wasmUrl` API option
 Warning: No CMYK ICC profile support due to missing `iccUrl` API option
 ```
 
-then you would also need to include wasm directory (see [Support for JPEG 2000 and JBIG2](#support-for-jpeg-2000-and-jbig2)) and ICC profiles in your build and tell React-PDF where they are. Without them, PDF.js falls back to a plain color space conversion and colors may look different.
+then include the [Wasm files](#support-for-jpeg-2000-and-jbig2) and ICC profiles in your build and tell React-PDF where to find them.
+
+> [!NOTE]
+> In the browser, PDF.js enables worker fetching by default when `cMapUrl`, `standardFontDataUrl`, and `wasmUrl` are all set to valid URLs. With only `iccUrl` and `wasmUrl`, PDF.js can silently fall back to a different color conversion. For the local example below, also copy the [CMaps](#support-for-non-latin-characters) and [standard fonts](#support-for-standard-fonts).
 
 #### Copying ICC profiles
 
@@ -582,11 +585,13 @@ fs.cpSync(iccsDir, 'dist/iccs/', { recursive: true });
 
 #### Setting up React-PDF
 
-Now that you have wasm directory and ICC profiles in your build, pass required options to Document component by using `options` prop, like so:
+Pass the four directory URLs to the Document component using the `options` prop:
 
 ```tsx
 // Outside of React component
 const options = {
+  cMapUrl: '/cmaps/',
+  standardFontDataUrl: '/standard_fonts/',
   iccUrl: '/iccs/',
   wasmUrl: '/wasm/',
 };
@@ -598,13 +603,15 @@ const options = {
 > [!NOTE]
 > Make sure to define `options` object outside of your React component or use `useMemo` if you can't.
 
-Alternatively, you could use wasm directory and ICC profiles from external CDN:
+Alternatively, load all four directories from a CDN:
 
 ```tsx
 // Outside of React component
 import { pdfjs } from 'react-pdf';
 
 const options = {
+  cMapUrl: `https://unpkg.com/pdfjs-dist@${pdfjs.version}/cmaps/`,
+  standardFontDataUrl: `https://unpkg.com/pdfjs-dist@${pdfjs.version}/standard_fonts/`,
   iccUrl: `https://unpkg.com/pdfjs-dist@${pdfjs.version}/iccs/`,
   wasmUrl: `https://unpkg.com/pdfjs-dist@${pdfjs.version}/wasm/`,
 };
