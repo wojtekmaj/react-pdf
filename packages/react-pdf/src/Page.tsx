@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import makeEventProps from 'make-event-props';
 import mergeRefs from 'merge-refs';
@@ -20,7 +20,11 @@ import ResourceCache from './shared/ResourceCache.js';
 import { isProvided, makePageCallback } from './shared/utils.js';
 
 import type { EventProps } from 'make-event-props';
-import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
+import type {
+  AnnotationLayer as PDFAnnotationLayer,
+  PDFDocumentProxy,
+  PDFPageProxy,
+} from 'pdfjs-dist';
 import type {
   ClassName,
   CustomRenderer,
@@ -393,6 +397,8 @@ export default function Page(props: PageProps): React.ReactElement {
   } = mergedProps;
 
   const pageElement = useRef<HTMLDivElement>(null);
+  const [annotationCanvasMap] = useState(() => new Map<string, HTMLCanvasElement>());
+  const annotationLayerRef = useRef<PDFAnnotationLayer>(null);
 
   invariant(
     pdf,
@@ -514,6 +520,10 @@ export default function Page(props: PageProps): React.ReactElement {
       // Technically there cannot be page without pageIndex, pageNumber, rotate and scale, but TypeScript doesn't know that
       isProvided(pageIndex) && pageNumber && isProvided(rotate) && isProvided(scale)
         ? {
+            // Annotations with their own canvas are only visible once the annotation layer attaches them
+            _annotationCanvasMap:
+              renderForms && renderAnnotationLayerProps ? annotationCanvasMap : undefined,
+            _annotationLayerRef: annotationLayerRef,
             _className,
             canvasBackground,
             customTextRenderer,
@@ -544,6 +554,7 @@ export default function Page(props: PageProps): React.ReactElement {
         : null,
     [
       _className,
+      annotationCanvasMap,
       canvasBackground,
       customTextRenderer,
       devicePixelRatio,
@@ -564,6 +575,7 @@ export default function Page(props: PageProps): React.ReactElement {
       pageColors,
       pageIndex,
       pageNumber,
+      renderAnnotationLayerProps,
       renderForms,
       renderTextLayerProps,
       rotate,
