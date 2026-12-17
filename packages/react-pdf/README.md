@@ -478,6 +478,127 @@ const options = {
 <Document options={options} />;
 ```
 
+### Support for ICC color profiles
+
+If you want PDF.js to convert colors of PDFs with embedded ICC profiles or `DeviceCMYK` colors using ICC profiles, or you have encountered one of the following warnings:
+
+```
+Warning: No ICC color space support due to missing `wasmUrl` API option
+Warning: No CMYK ICC profile support due to missing `iccUrl` API option
+```
+
+then you would also need to include wasm directory (see [Support for JPEG 2000 and JBIG2](#support-for-jpeg-2000-and-jbig2)) and ICC profiles in your build and tell React-PDF where they are. Without them, PDF.js falls back to a plain color space conversion and colors may look different.
+
+#### Copying ICC profiles
+
+First, you need to copy ICC profiles from `pdfjs-dist` (React-PDF's dependency - it should be in your `node_modules` if you have React-PDF installed). ICC profiles are located in `pdfjs-dist/iccs`.
+
+##### Vite
+
+Add [`vite-plugin-static-copy`](https://www.npmjs.com/package/vite-plugin-static-copy) by executing `npm install vite-plugin-static-copy --save-dev` or `yarn add vite-plugin-static-copy --dev` and add the following to your Vite config:
+
+```diff
++import path from 'node:path';
++import { createRequire } from 'node:module';
+
+-import { defineConfig } from 'vite';
++import { defineConfig, normalizePath } from 'vite';
++import { viteStaticCopy } from 'vite-plugin-static-copy';
+
++const require = createRequire(import.meta.url);
++
++const pdfjsDistPath = path.dirname(require.resolve('pdfjs-dist/package.json'));
++const iccsDir = normalizePath(path.join(pdfjsDistPath, 'iccs'));
+
+export default defineConfig({
+  plugins: [
++   viteStaticCopy({
++     targets: [
++       {
++         src: iccsDir,
++         dest: 'iccs',
++         rename: { stripBase: true },
++       },
++     ],
++   }),
+  ]
+});
+```
+
+##### Webpack
+
+Add [`copy-webpack-plugin`](https://www.npmjs.com/package/copy-webpack-plugin) by executing `npm install copy-webpack-plugin --save-dev` or `yarn add copy-webpack-plugin --dev` and add the following to your Webpack config:
+
+```diff
++import path from 'node:path';
++import CopyWebpackPlugin from 'copy-webpack-plugin';
+
++const pdfjsDistPath = path.dirname(require.resolve('pdfjs-dist/package.json'));
++const iccsDir = path.join(pdfjsDistPath, 'iccs');
+
+module.exports = {
+  plugins: [
++   new CopyWebpackPlugin({
++     patterns: [
++       {
++         from: iccsDir,
++         to: 'iccs/'
++       },
++     ],
++   }),
+  ],
+};
+```
+
+##### Other tools
+
+If you use other bundlers, you will have to make sure on your own that ICC profiles are copied to your project's output folder.
+
+For example, you could use a custom script like:
+
+```ts
+import path from 'node:path';
+import fs from 'node:fs';
+
+const pdfjsDistPath = path.dirname(require.resolve('pdfjs-dist/package.json'));
+const iccsDir = path.join(pdfjsDistPath, 'iccs');
+
+fs.cpSync(iccsDir, 'dist/iccs/', { recursive: true });
+```
+
+#### Setting up React-PDF
+
+Now that you have wasm directory and ICC profiles in your build, pass required options to Document component by using `options` prop, like so:
+
+```tsx
+// Outside of React component
+const options = {
+  iccUrl: '/iccs/',
+  wasmUrl: '/wasm/',
+};
+
+// Inside of React component
+<Document options={options} />;
+```
+
+> [!NOTE]
+> Make sure to define `options` object outside of your React component or use `useMemo` if you can't.
+
+Alternatively, you could use wasm directory and ICC profiles from external CDN:
+
+```tsx
+// Outside of React component
+import { pdfjs } from 'react-pdf';
+
+const options = {
+  iccUrl: `https://unpkg.com/pdfjs-dist@${pdfjs.version}/iccs/`,
+  wasmUrl: `https://unpkg.com/pdfjs-dist@${pdfjs.version}/wasm/`,
+};
+
+// Inside of React component
+<Document options={options} />;
+```
+
 ### Support for standard fonts
 
 If you want to support PDFs using standard fonts (deprecated in PDF 1.5, but still around), or you have encountered the following warning:
