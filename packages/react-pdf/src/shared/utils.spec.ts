@@ -26,6 +26,12 @@ describe('dataURItoByteString()', () => {
     expect(result).toBe('Hello, world!');
   });
 
+  it('preserves literal commas in the data after the first separator', () => {
+    const result = dataURItoByteString('data:text/plain,one,two%2Cthree,four');
+
+    expect(result).toBe('one,two,three,four');
+  });
+
   it('returns a byte string given base64 data URI', () => {
     const result = dataURItoByteString('data:text/plain;base64,SGVsbG8sIHdvcmxkIQ==');
 
