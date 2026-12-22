@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page as browserPage } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ErrorBoundary } from 'react-error-boundary';
+import invariant from 'tiny-invariant';
 
 import { pdfjs } from '../index.test.js';
 import PageContext from '../PageContext.js';
@@ -168,9 +169,7 @@ describe('Canvas', () => {
 
       expect(canvas?.children.length).toBeGreaterThan(0);
     });
-  });
 
-  describe('unmounting', () => {
     it('releases canvas graphics resources on unmount', async () => {
       const { func: onRenderSuccess, promise: onRenderSuccessPromise } = makeAsyncCallback();
 
@@ -182,7 +181,8 @@ describe('Canvas', () => {
 
       await onRenderSuccessPromise;
 
-      const canvas = container.querySelector('canvas') as HTMLCanvasElement;
+      const canvas = container.querySelector('canvas');
+      invariant(canvas);
 
       expect(canvas.width).toBeGreaterThan(0);
       expect(canvas.height).toBeGreaterThan(0);
