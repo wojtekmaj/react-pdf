@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import mergeRefs from 'merge-refs';
 import * as pdfjs from 'pdfjs-dist';
 import invariant from 'tiny-invariant';
@@ -153,20 +153,21 @@ export default function Canvas(props: CanvasProps): React.ReactElement {
     [canvasBackground, page, pageColors, renderForms, renderViewport, suspense, viewport],
   );
 
-  const cleanup = useCallback(() => {
+  useEffect(() => {
+    // React clears the ref before running this cleanup on unmount, so read the canvas here.
     const { current: canvas } = canvasElement;
 
-    /**
-     * Zeroing the width and height cause most browsers to release graphics
-     * resources immediately, which can greatly reduce memory consumption.
-     */
-    if (canvas) {
-      canvas.width = 0;
-      canvas.height = 0;
-    }
+    return () => {
+      /**
+       * Zeroing the width and height cause most browsers to release graphics
+       * resources immediately, which can greatly reduce memory consumption.
+       */
+      if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    };
   }, []);
-
-  useEffect(() => cleanup, [cleanup]);
 
   return (
     <canvas
