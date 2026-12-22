@@ -118,9 +118,11 @@ You will have to make sure on your own that `pdf.worker.mjs` file from `pdfjs-di
 For example, you could use a custom script like:
 
 ```ts
-import path from 'node:path';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
 
+const require = createRequire(import.meta.url);
 const pdfjsDistPath = path.dirname(require.resolve('pdfjs-dist/package.json'));
 const pdfWorkerPath = path.join(pdfjsDistPath, 'build', 'pdf.worker.mjs');
 
@@ -292,13 +294,15 @@ export default defineConfig({
 Add [`copy-webpack-plugin`](https://www.npmjs.com/package/copy-webpack-plugin) by executing `npm install copy-webpack-plugin --save-dev` or `yarn add copy-webpack-plugin --dev` and add the following to your Webpack config:
 
 ```diff
++import { createRequire } from 'node:module';
 +import path from 'node:path';
 +import CopyWebpackPlugin from 'copy-webpack-plugin';
 
++const require = createRequire(import.meta.url);
 +const pdfjsDistPath = path.dirname(require.resolve('pdfjs-dist/package.json'));
 +const cMapsDir = path.join(pdfjsDistPath, 'cmaps');
 
-module.exports = {
+export default {
   plugins: [
 +   new CopyWebpackPlugin({
 +     patterns: [
@@ -319,9 +323,11 @@ If you use other bundlers, you will have to make sure on your own that cMaps are
 For example, you could use a custom script like:
 
 ```ts
-import path from 'node:path';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
 
+const require = createRequire(import.meta.url);
 const pdfjsDistPath = path.dirname(require.resolve('pdfjs-dist/package.json'));
 const cMapsDir = path.join(pdfjsDistPath, 'cmaps');
 
@@ -411,13 +417,15 @@ export default defineConfig({
 Add [`copy-webpack-plugin`](https://www.npmjs.com/package/copy-webpack-plugin) by executing `npm install copy-webpack-plugin --save-dev` or `yarn add copy-webpack-plugin --dev` and add the following to your Webpack config:
 
 ```diff
++import { createRequire } from 'node:module';
 +import path from 'node:path';
 +import CopyWebpackPlugin from 'copy-webpack-plugin';
 
++const require = createRequire(import.meta.url);
 +const pdfjsDistPath = path.dirname(require.resolve('pdfjs-dist/package.json'));
 +const wasmDir = path.join(pdfjsDistPath, 'wasm');
 
-module.exports = {
+export default {
   plugins: [
 +   new CopyWebpackPlugin({
 +     patterns: [
@@ -438,9 +446,11 @@ If you use other bundlers, you will have to make sure on your own that wasm dire
 For example, you could use a custom script like:
 
 ```ts
-import path from 'node:path';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
 
+const require = createRequire(import.meta.url);
 const pdfjsDistPath = path.dirname(require.resolve('pdfjs-dist/package.json'));
 const wasmDir = path.join(pdfjsDistPath, 'wasm');
 
@@ -529,12 +539,14 @@ export default defineConfig({
 Add [`copy-webpack-plugin`](https://www.npmjs.com/package/copy-webpack-plugin) by executing `npm install copy-webpack-plugin --save-dev` or `yarn add copy-webpack-plugin --dev` and add the following to your Webpack config:
 
 ```diff
++import { createRequire } from 'node:module';
 +import path from 'node:path';
 +import CopyWebpackPlugin from 'copy-webpack-plugin';
 
++const require = createRequire(import.meta.url);
 +const standardFontsDir = path.join(path.dirname(require.resolve('pdfjs-dist/package.json')), 'standard_fonts');
 
-module.exports = {
+export default {
   plugins: [
 +   new CopyWebpackPlugin({
 +     patterns: [
@@ -555,9 +567,11 @@ If you use other bundlers, you will have to make sure on your own that standard 
 For example, you could use a custom script like:
 
 ```ts
-import path from 'node:path';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
 
+const require = createRequire(import.meta.url);
 const pdfjsDistPath = path.dirname(require.resolve('pdfjs-dist/package.json'));
 const standardFontsDir = path.join(pdfjsDistPath, 'standard_fonts');
 
