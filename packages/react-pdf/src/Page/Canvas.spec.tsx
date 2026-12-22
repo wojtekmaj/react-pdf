@@ -170,6 +170,30 @@ describe('Canvas', () => {
     });
   });
 
+  describe('unmounting', () => {
+    it('releases canvas graphics resources on unmount', async () => {
+      const { func: onRenderSuccess, promise: onRenderSuccessPromise } = makeAsyncCallback();
+
+      const { container, unmount } = await renderWithContext(<Canvas />, {
+        onRenderSuccess,
+        page: pageWithRendererMocked,
+        scale: 1,
+      });
+
+      await onRenderSuccessPromise;
+
+      const canvas = container.querySelector('canvas') as HTMLCanvasElement;
+
+      expect(canvas.width).toBeGreaterThan(0);
+      expect(canvas.height).toBeGreaterThan(0);
+
+      await unmount();
+
+      expect(canvas.width).toBe(0);
+      expect(canvas.height).toBe(0);
+    });
+  });
+
   describe('Suspense', () => {
     afterEach(() => {
       vi.restoreAllMocks();
