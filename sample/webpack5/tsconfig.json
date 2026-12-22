@@ -10,11 +10,5 @@
     "skipLibCheck": true,
     "target": "es2018",
     "verbatimModuleSyntax": true
-  },
-  "ts-node": {
-    "compilerOptions": {
-      "module": "commonjs",
-      "verbatimModuleSyntax": false
-    }
   }
 }

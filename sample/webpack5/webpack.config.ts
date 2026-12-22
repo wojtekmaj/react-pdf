@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import CopyWebpackPlugin from 'copy-webpack-plugin';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
@@ -8,6 +9,7 @@ import 'webpack-dev-server';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
+const require = createRequire(import.meta.url);
 const cMapsDir = path.join(path.dirname(require.resolve('pdfjs-dist/package.json')), 'cmaps');
 const standardFontsDir = path.join(
   path.dirname(require.resolve('pdfjs-dist/package.json')),
@@ -22,12 +24,12 @@ const config = {
    */
   devtool: 'cheap-source-map',
   bail: isProduction,
-  context: path.join(__dirname),
+  context: import.meta.dirname,
   entry: {
     src: './index.tsx',
   },
   output: {
-    path: path.resolve(__dirname, 'dist'),
+    path: path.resolve(import.meta.dirname, 'dist'),
   },
   resolve: {
     extensions: ['.js', '.jsx', '.ts', '.tsx'],
