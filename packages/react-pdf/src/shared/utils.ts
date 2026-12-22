@@ -73,8 +73,13 @@ export function isDataURI(variable: unknown): variable is `data:${string}` {
 export function dataURItoByteString(dataURI: unknown): string {
   invariant(isDataURI(dataURI), 'Invalid data URI.');
 
-  const [headersString = '', dataString = ''] = dataURI.split(',');
-  const headers = headersString.split(';');
+  const separator = dataURI.indexOf(',');
+  if (separator === -1) {
+    return '';
+  }
+
+  const headers = dataURI.slice(0, separator).split(';');
+  const dataString = dataURI.slice(separator + 1);
 
   if (headers.indexOf('base64') !== -1) {
     return atob(dataString);
