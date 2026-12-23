@@ -38,8 +38,56 @@ export default class LinkService extends SimpleLinkService {
   #externalLinkRel?: ExternalLinkRel;
   #externalLinkTarget?: ExternalLinkTarget;
 
+  pageLabels: (string | null)[] | null = null;
+
+  #syncHashEnabled = false;
+
   constructor() {
     super({ eventBus: new EventBus() });
+  }
+
+  /**
+   * Enable or disable URL hash synchronization.
+   */
+  setSyncHashEnabled(enabled: boolean): void {
+    this.#syncHashEnabled = enabled;
+  }
+
+  /**
+   * Set page labels for label-based navigation.
+   */
+  setPageLabels(labels: (string | null)[] | null): void {
+    this.pageLabels = labels;
+  }
+
+  /**
+   * Get page number from a page label.
+   * Returns the 1-based page number, or null if not found.
+   */
+  getPageNumberFromLabel(label: string): number | null {
+    // Search for the label in the labels array
+    if (this.pageLabels) {
+      const index = this.pageLabels.indexOf(label);
+      if (index !== -1) {
+        return index + 1; // Convert 0-based index to 1-based page number
+      }
+    }
+
+    // If not found as label, try parsing as number
+    const pageNum = Number.parseInt(label, 10);
+    if (!Number.isNaN(pageNum) && pageNum >= 1 && pageNum <= this.pagesCount) {
+      return pageNum;
+    }
+
+    return null;
+  }
+
+  /**
+   * Get page label for a page number.
+   * Returns the label, or the page number as string if no label exists.
+   */
+  getPageLabel(pageNumber: number): string {
+    return this.pageLabels?.[pageNumber - 1] || String(pageNumber);
   }
 
   override setDocument(pdfDocument: PDFDocumentProxy): void {
@@ -58,8 +106,48 @@ export default class LinkService extends SimpleLinkService {
     this.#externalLinkTarget = externalLinkTarget;
   }
 
-  override setHash(): void {
-    // Intentionally empty
+  /**
+   * Replace the URL hash with the given one.
+   * Does nothing unless hash sync is enabled.
+   */
+  override setHash(hash: string): void {
+    if (!this.#syncHashEnabled) {
+      return;
+    }
+
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    window.history.replaceState(null, '', hash);
+  }
+
+  /**
+   * Update the URL hash to `#page=<label>` for the given page.
+   * Does nothing unless hash sync is enabled.
+   */
+  setPageHash(pageNumber: number): void {
+    this.setHash(`#page=${encodeURIComponent(this.getPageLabel(pageNumber))}`);
+  }
+
+  /**
+   * Resolve a URL hash of the form `#page=<label>` or `#page=<number>` to a
+   * 1-based page number. Returns null if the hash names no page in the document.
+   */
+  getPageNumberFromHash(hash: string): number | null {
+    const match = hash.match(/^#page=(.+)$/);
+    if (!match?.[1]) {
+      return null;
+    }
+
+    let label: string;
+    try {
+      label = decodeURIComponent(match[1]);
+    } catch {
+      return null;
+    }
+
+    return this.getPageNumberFromLabel(label);
   }
 
   override setHistory(): void {
