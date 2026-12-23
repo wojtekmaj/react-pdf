@@ -39,7 +39,7 @@
   "dependencies": {
     "clsx": "^2.0.0",
     "dequal": "^2.0.3",
-    "es-toolkit": "^1.52.0",
+    "es-toolkit": "^1.53.1",
     "make-cancellable-promise": "^2.0.0",
     "make-event-props": "^2.0.0",
     "merge-refs": "^2.0.0",
