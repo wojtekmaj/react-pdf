@@ -889,6 +889,24 @@ describe('Page', () => {
     expect(textWidgetAnnotation).toBeTruthy();
   });
 
+  it('attaches form field appearances to the annotation layer given renderForms = true', async () => {
+    const { func: onRenderSuccess, promise: onRenderSuccessPromise } = makeAsyncCallback();
+
+    const { container } = await renderWithContext(
+      <Page onRenderSuccess={onRenderSuccess} pageIndex={0} renderForms />,
+      {
+        linkService,
+        pdf: pdf4,
+      },
+    );
+
+    await onRenderSuccessPromise;
+
+    await expect
+      .poll(() => container.querySelector('.buttonWidgetAnnotation canvas.annotationContent'))
+      .toBeTruthy();
+  });
+
   it('requests page to be rendered at its original size given nothing', async () => {
     const { func: onLoadSuccess, promise: onLoadSuccessPromise } =
       makeAsyncCallback<[PageCallback]>();
