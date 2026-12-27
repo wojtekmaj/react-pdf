@@ -257,16 +257,14 @@ export type PageProps = {
    */
   pageColors?: PageColors;
   /**
-   * Which page from PDF file should be displayed, by page index. Ignored if `pageNumber` prop is provided.
+   * The zero-based index of the page to display. Ignored if `pageNumber` is provided. If neither prop is provided, the page displays `noData`.
    *
-   * @default 0
    * @example 1
    */
   pageIndex?: number;
   /**
-   * Which page from PDF file should be displayed, by page number. If provided, `pageIndex` prop will be ignored.
+   * The one-based number of the page to display. Takes precedence over `pageIndex`. If neither prop is provided, the page displays `noData`.
    *
-   * @default 1
    * @example 2
    */
   pageNumber?: number;
