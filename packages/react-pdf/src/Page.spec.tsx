@@ -442,7 +442,12 @@ describe('Page', () => {
 
       const { width, height } = window.getComputedStyle(pageCanvas);
 
-      const viewport = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: pdfjs.PixelsPerInch.PDF_TO_CSS_UNITS });
+
+      expect(pageCanvas).toHaveAttribute(
+        'width',
+        String(Math.floor(viewport.width * window.devicePixelRatio)),
+      );
 
       // Expect the canvas layer not to be rotated
       expect(Number.parseInt(width, 10)).toBe(Math.floor(viewport.width));
@@ -468,7 +473,10 @@ describe('Page', () => {
 
       const { width, height } = window.getComputedStyle(pageCanvas);
 
-      const viewport = page.getViewport({ scale: 1, rotation: rotate });
+      const viewport = page.getViewport({
+        scale: pdfjs.PixelsPerInch.PDF_TO_CSS_UNITS,
+        rotation: rotate,
+      });
 
       // Expect the canvas layer to be rotated
       expect(Number.parseInt(width, 10)).toBe(Math.floor(viewport.width));
@@ -786,7 +794,7 @@ describe('Page', () => {
     expect(textWidgetAnnotation).toBeTruthy();
   });
 
-  it('requests page to be rendered at its original size given nothing', async () => {
+  it('requests page to be rendered at its size in CSS pixels by default', async () => {
     const { func: onLoadSuccess, promise: onLoadSuccessPromise } =
       makeAsyncCallback<[PageCallback]>();
 
@@ -799,7 +807,7 @@ describe('Page', () => {
 
     const [page] = await onLoadSuccessPromise;
 
-    expect(page.width).toEqual(page.originalWidth);
+    expect(page.width).toBeCloseTo(page.originalWidth * (96 / 72));
   });
 
   it('requests page to be rendered with a proper scale when given scale', async () => {
@@ -816,7 +824,7 @@ describe('Page', () => {
 
     const [page] = await onLoadSuccessPromise;
 
-    expect(page.width).toEqual(page.originalWidth * scale);
+    expect(page.width).toBeCloseTo(page.originalWidth * (96 / 72) * scale);
   });
 
   it('requests page to be rendered with a proper scale when given width', async () => {

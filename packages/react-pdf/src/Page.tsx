@@ -5,6 +5,7 @@ import makeCancellable from 'make-cancellable-promise';
 import makeEventProps from 'make-event-props';
 import clsx from 'clsx';
 import mergeRefs from 'merge-refs';
+import * as pdfjs from 'pdfjs-dist';
 import invariant from 'tiny-invariant';
 import warning from 'warning';
 
@@ -368,8 +369,7 @@ export default function Page(props: PageProps): React.ReactElement {
       return null;
     }
 
-    // Be default, we'll render page at 100% * scale width.
-    let pageScale = 1;
+    let pageScale = pdfjs.PixelsPerInch.PDF_TO_CSS_UNITS;
 
     // Passing scale explicitly null would cause the page not to render
     const scaleWithDefault = scaleProps ?? defaultScale;
