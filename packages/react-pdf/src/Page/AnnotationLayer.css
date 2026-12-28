@@ -214,7 +214,7 @@
   display: none;
 }
 
-.annotationLayer .hasOwnCanvas:not(.sandboxModified) :is(input, textarea) {
+.annotationLayer .hasOwnCanvas:not(.sandboxModified):has(canvas.annotationContent) :is(input, textarea) {
   display: none;
 }
 

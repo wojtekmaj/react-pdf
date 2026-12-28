@@ -963,6 +963,33 @@ describe('Page', () => {
     expect(getComputedStyle(checkbox, '::before').content).toBe('""');
   });
 
+  it('shows read-only text fields without a page canvas', async () => {
+    const { func: onRenderAnnotationLayerSuccess, promise: onRenderAnnotationLayerSuccessPromise } =
+      makeAsyncCallback();
+
+    const { container } = await renderWithContext(
+      <Page
+        // PDF.js gives read-only text fields their own canvas
+        filterAnnotations={({ annotations }) =>
+          annotations.map((annotation) =>
+            'fieldType' in annotation && annotation.fieldType === 'Tx'
+              ? { ...annotation, hasOwnCanvas: true, readOnly: true }
+              : annotation,
+          )
+        }
+        onRenderAnnotationLayerSuccess={onRenderAnnotationLayerSuccess}
+        pageIndex={0}
+        renderForms
+        renderMode="none"
+      />,
+      { linkService, pdf: pdf4 },
+    );
+
+    await onRenderAnnotationLayerSuccessPromise;
+
+    expect(container.querySelector('.textWidgetAnnotation.hasOwnCanvas input')).toBeVisible();
+  });
+
   it('requests page to be rendered at its original size given nothing', async () => {
     const { func: onLoadSuccess, promise: onLoadSuccessPromise } =
       makeAsyncCallback<[PageCallback]>();
