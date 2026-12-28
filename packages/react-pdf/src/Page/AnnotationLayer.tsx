@@ -194,20 +194,17 @@ export default function AnnotationLayer(): React.ReactElement {
 
       linkService.setAnnotationContext(filteredAnnotations);
 
-      try {
-        new pdfjs.AnnotationLayer(annotationLayerParameters).render(renderParameters);
+      const cancellable = makeCancellable(
+        new pdfjs.AnnotationLayer(annotationLayerParameters).render(renderParameters),
+      );
+      const runningTask = cancellable;
 
-        // Intentional immediate callback
-        onRenderSuccess();
-      } catch (error) {
-        onRenderError(error);
-      } finally {
-        linkService.clearAnnotationContext();
-      }
+      cancellable.promise
+        .then(onRenderSuccess)
+        .catch(onRenderError)
+        .finally(() => linkService.clearAnnotationContext());
 
-      return () => {
-        // TODO: Cancel running task?
-      };
+      return () => cancelRunningTask(runningTask);
     },
     [
       annotations,
