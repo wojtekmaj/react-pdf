@@ -128,6 +128,30 @@ export default function AnnotationLayer(): React.ReactElement {
   }, [annotations]);
 
   function onRenderSuccess() {
+    const { current: layer } = layerElement;
+
+    if (layer && annotations) {
+      const labels = new Map<string, string>();
+
+      for (const { id, overlaidText } of annotations) {
+        if (typeof overlaidText === 'string') {
+          labels.set(id, overlaidText.trim());
+        }
+      }
+
+      const links = layer.querySelectorAll<HTMLAnchorElement>(
+        'a[data-element-id]:not([aria-label], [aria-labelledby])',
+      );
+
+      for (const link of links) {
+        const label = labels.get(link.dataset.elementId ?? '');
+
+        if (label) {
+          link.setAttribute('aria-label', label);
+        }
+      }
+    }
+
     if (onRenderAnnotationLayerSuccessProps) {
       onRenderAnnotationLayerSuccessProps();
     }
@@ -175,12 +199,8 @@ export default function AnnotationLayer(): React.ReactElement {
         viewport: clonedViewport,
       };
 
-      const filteredAnnotations = filterAnnotations
-        ? filterAnnotations({ annotations })
-        : annotations;
-
       const renderParameters: AnnotationLayerParameters = {
-        annotations: filteredAnnotations,
+        annotations: filterAnnotations ? filterAnnotations({ annotations }) : annotations,
         annotationStorage: pdf.annotationStorage,
         div: layer,
         imageResourcesPath,
@@ -192,17 +212,12 @@ export default function AnnotationLayer(): React.ReactElement {
 
       layer.innerHTML = '';
 
-      linkService.setAnnotationContext(filteredAnnotations);
-
       const cancellable = makeCancellable(
         new pdfjs.AnnotationLayer(annotationLayerParameters).render(renderParameters),
       );
       const runningTask = cancellable;
 
-      cancellable.promise
-        .then(onRenderSuccess)
-        .catch(onRenderError)
-        .finally(() => linkService.clearAnnotationContext());
+      cancellable.promise.then(onRenderSuccess).catch(onRenderError);
 
       return () => cancelRunningTask(runningTask);
     },
