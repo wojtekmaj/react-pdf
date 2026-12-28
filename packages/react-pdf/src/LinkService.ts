@@ -73,13 +73,13 @@ export default class LinkService extends SimpleLinkService {
       }
     }
 
-    // If not found as label, try parsing as number
-    const pageNum = Number.parseInt(label, 10);
-    if (!Number.isNaN(pageNum) && pageNum >= 1 && pageNum <= this.pagesCount) {
-      return pageNum;
+    if (!/^\d+$/.test(label)) {
+      return null;
     }
 
-    return null;
+    const pageNumber = Number(label);
+
+    return pageNumber >= 1 && pageNumber <= this.pagesCount ? pageNumber : null;
   }
 
   /**
@@ -119,7 +119,7 @@ export default class LinkService extends SimpleLinkService {
       return;
     }
 
-    window.history.replaceState(null, '', hash);
+    window.history.replaceState(window.history.state, '', hash);
   }
 
   /**

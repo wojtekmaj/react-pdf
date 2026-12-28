@@ -49,6 +49,7 @@ describe('LinkService', () => {
       ${'#page='}
       ${'#zoom=200'}
       ${'#page=99'}
+      ${'#page=2a'}
       ${'#page=xiv'}
       ${'#page=%E0'}
     `('returns null for hash "$hash"', ({ hash }) => {
@@ -70,6 +71,18 @@ describe('LinkService', () => {
       linkService.setPageHash(2);
 
       expect(window.location.hash).toBe('#page=ii');
+    });
+
+    it('preserves the current history state when updating the URL hash', () => {
+      const linkService = new LinkService();
+      linkService.setSyncHashEnabled(true);
+
+      const state = { key: 'document' };
+      window.history.replaceState(state, '');
+
+      linkService.setPageHash(2);
+
+      expect(window.history.state).toEqual(state);
     });
 
     it('writes the page number when the page has no label', () => {
