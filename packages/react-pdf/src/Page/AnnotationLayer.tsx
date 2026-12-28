@@ -26,7 +26,7 @@ export default function AnnotationLayer(): React.ReactElement {
   const mergedProps = { ...documentContext, ...pageContext };
   const {
     _annotationCanvasMap: annotationCanvasMap = null,
-    _annotationLayerRef: annotationLayerRef,
+    _refreshCanvasesRef: refreshCanvasesRef,
     filterAnnotations,
     imageResourcesPath,
     linkService,
@@ -169,9 +169,12 @@ export default function AnnotationLayer(): React.ReactElement {
 
       const clonedViewport = viewport.clone({ dontFlip: true });
 
+      // PDF.js removes attached canvases from the map, so each layer needs its own copy
+      const layerCanvases = annotationCanvasMap ? new Map(annotationCanvasMap) : null;
+
       const annotationLayerParameters = {
         accessibilityManager: null, // TODO: Implement this
-        annotationCanvasMap,
+        annotationCanvasMap: layerCanvases,
         annotationEditorUIManager: null, // TODO: Implement this
         annotationStorage: pdf.annotationStorage,
         commentManager: null, // TODO: Implement this
@@ -197,8 +200,14 @@ export default function AnnotationLayer(): React.ReactElement {
 
       const annotationLayer = new pdfjs.AnnotationLayer(annotationLayerParameters);
 
-      if (annotationLayerRef) {
-        annotationLayerRef.current = annotationLayer;
+      if (refreshCanvasesRef && layerCanvases && annotationCanvasMap) {
+        refreshCanvasesRef.current = () => {
+          for (const [id, canvas] of annotationCanvasMap) {
+            layerCanvases.set(id, canvas);
+          }
+
+          annotationLayer.refreshCanvases();
+        };
       }
 
       const cancellable = makeCancellable(annotationLayer.render(renderParameters));
@@ -207,8 +216,8 @@ export default function AnnotationLayer(): React.ReactElement {
       cancellable.promise.then(onRenderSuccess).catch(onRenderError);
 
       return () => {
-        if (annotationLayerRef?.current === annotationLayer) {
-          annotationLayerRef.current = null;
+        if (refreshCanvasesRef) {
+          refreshCanvasesRef.current = null;
         }
 
         cancelRunningTask(runningTask);
@@ -216,7 +225,7 @@ export default function AnnotationLayer(): React.ReactElement {
     },
     [
       annotationCanvasMap,
-      annotationLayerRef,
+      refreshCanvasesRef,
       annotations,
       filterAnnotations,
       imageResourcesPath,

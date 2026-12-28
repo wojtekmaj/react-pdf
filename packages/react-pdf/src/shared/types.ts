@@ -1,5 +1,4 @@
 import type {
-  AnnotationLayer,
   PasswordResponses,
   PDFDataRangeTransport,
   PDFDocumentProxy,
@@ -156,7 +155,7 @@ export type DocumentContextType = {
 
 export type PageContextType = {
   _annotationCanvasMap?: Map<string, HTMLCanvasElement>;
-  _annotationLayerRef?: React.RefObject<AnnotationLayer | null>;
+  _refreshCanvasesRef?: React.RefObject<(() => void) | null>;
   _className?: string;
   canvasBackground?: string;
   customTextRenderer?: CustomTextRenderer;

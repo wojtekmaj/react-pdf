@@ -34,7 +34,7 @@ export default function Canvas(props: CanvasProps): React.ReactElement {
   const mergedProps = { ...pageContext, ...props };
   const {
     _annotationCanvasMap: annotationCanvasMap,
-    _annotationLayerRef: annotationLayerRef,
+    _refreshCanvasesRef: refreshCanvasesRef,
     _className,
     canvasBackground,
     devicePixelRatio = getDevicePixelRatio(),
@@ -147,17 +147,20 @@ export default function Canvas(props: CanvasProps): React.ReactElement {
         .then(() => {
           canvas.style.visibility = '';
 
-          annotationLayerRef?.current?.refreshCanvases();
+          refreshCanvasesRef?.current?.();
 
           onRenderSuccess();
         })
         .catch(onRenderError);
 
-      return () => cancelRunningTask(runningTask);
+      return () => {
+        cancelRunningTask(runningTask);
+        annotationCanvasMap?.clear();
+      };
     },
     [
       annotationCanvasMap,
-      annotationLayerRef,
+      refreshCanvasesRef,
       canvasBackground,
       page,
       pageColors,

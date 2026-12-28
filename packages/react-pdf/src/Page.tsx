@@ -20,11 +20,7 @@ import ResourceCache from './shared/ResourceCache.js';
 import { isProvided, makePageCallback } from './shared/utils.js';
 
 import type { EventProps } from 'make-event-props';
-import type {
-  AnnotationLayer as PDFAnnotationLayer,
-  PDFDocumentProxy,
-  PDFPageProxy,
-} from 'pdfjs-dist';
+import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import type {
   ClassName,
   CustomRenderer,
@@ -398,7 +394,7 @@ export default function Page(props: PageProps): React.ReactElement {
 
   const pageElement = useRef<HTMLDivElement>(null);
   const [annotationCanvasMap] = useState(() => new Map<string, HTMLCanvasElement>());
-  const annotationLayerRef = useRef<PDFAnnotationLayer>(null);
+  const refreshCanvasesRef = useRef<(() => void) | null>(null);
 
   invariant(
     pdf,
@@ -522,8 +518,10 @@ export default function Page(props: PageProps): React.ReactElement {
         ? {
             // Annotations with their own canvas are only visible once the annotation layer attaches them
             _annotationCanvasMap:
-              renderForms && renderAnnotationLayerProps ? annotationCanvasMap : undefined,
-            _annotationLayerRef: annotationLayerRef,
+              renderForms && renderAnnotationLayerProps && renderMode === 'canvas'
+                ? annotationCanvasMap
+                : undefined,
+            _refreshCanvasesRef: refreshCanvasesRef,
             _className,
             canvasBackground,
             customTextRenderer,
@@ -577,6 +575,7 @@ export default function Page(props: PageProps): React.ReactElement {
       pageNumber,
       renderAnnotationLayerProps,
       renderForms,
+      renderMode,
       renderTextLayerProps,
       rotate,
       scale,
