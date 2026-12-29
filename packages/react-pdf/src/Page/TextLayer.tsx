@@ -155,7 +155,7 @@ export default function TextLayer(): React.ReactElement {
     }
 
     if (onGetTextSuccess) {
-      onGetTextSuccess(textContent);
+      onGetTextSuccess({ ...textContent, items: textContent.items.filter(isTextItem) });
     }
   }
 
@@ -181,7 +181,7 @@ export default function TextLayer(): React.ReactElement {
         return;
       }
 
-      const cancellable = makeCancellable(page.getTextContent());
+      const cancellable = makeCancellable(page.getTextContent({ includeMarkedContent: true }));
       const runningTask = cancellable;
 
       cancellable.promise
@@ -284,11 +284,12 @@ export default function TextLayer(): React.ReactElement {
 
       layer.innerHTML = '';
 
-      const textContentSource = page.streamTextContent({ includeMarkedContent: true });
-
       const parameters = {
         container: layer,
-        textContentSource,
+        // For XFA forms, getTextContent returns items without position
+        textContentSource: page.isPureXfa
+          ? page.streamTextContent({ includeMarkedContent: true })
+          : textContent,
         viewport,
       };
 
@@ -306,11 +307,7 @@ export default function TextLayer(): React.ReactElement {
 
           if (customTextRenderer) {
             let index = 0;
-            textContent.items.forEach((item, itemIndex) => {
-              if (!isTextItem(item)) {
-                return;
-              }
-
+            textContent.items.filter(isTextItem).forEach((item, itemIndex) => {
               const child = layerChildren[index];
 
               if (!child) {
