@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -10,6 +12,8 @@ import DocumentContext from './DocumentContext.js';
 import { pdfjs } from './index.test.js';
 import LinkService from './LinkService.js';
 import Page from './Page.js';
+
+import './Page/AnnotationLayer.css';
 
 import failingPdf from '../../../__mocks__/_failing_pdf.js';
 import silentlyFailingPdf from '../../../__mocks__/_silently_failing_pdf.js';
@@ -887,6 +891,103 @@ describe('Page', () => {
     const textWidgetAnnotation = container.querySelector('.textWidgetAnnotation');
 
     expect(textWidgetAnnotation).toBeTruthy();
+  });
+
+  it('attaches form field appearances to the annotation layer given renderForms = true', async () => {
+    const { func: onRenderSuccess, promise: onRenderSuccessPromise } = makeAsyncCallback();
+
+    const { container } = await renderWithContext(
+      <Page onRenderSuccess={onRenderSuccess} pageIndex={0} renderForms />,
+      {
+        linkService,
+        pdf: pdf4,
+      },
+    );
+
+    await onRenderSuccessPromise;
+
+    await expect
+      .poll(() => container.querySelector('.buttonWidgetAnnotation canvas.annotationContent'))
+      .toBeTruthy();
+  });
+
+  it('keeps form field appearances when the annotation layer rerenders', async () => {
+    const { func: onRenderAnnotationLayerSuccess, promise: onRenderAnnotationLayerSuccessPromise } =
+      makeAsyncCallback();
+
+    const { container, rerender } = await renderWithContext(
+      <Page filterAnnotations={({ annotations }) => annotations} pageIndex={0} renderForms />,
+      { linkService, pdf: pdf4 },
+    );
+
+    const selector = '.checkBox:has(input:checked) canvas[data-canvas-name="checked"]';
+
+    await expect.poll(() => container.querySelector(selector)).toBeVisible();
+
+    await rerender(
+      <Page
+        filterAnnotations={({ annotations }) => annotations}
+        onRenderAnnotationLayerSuccess={onRenderAnnotationLayerSuccess}
+        pageIndex={0}
+        renderForms
+      />,
+    );
+
+    await onRenderAnnotationLayerSuccessPromise;
+
+    expect(container.querySelector(selector)).toBeVisible();
+  });
+
+  it('shows a checkmark without a page canvas', async () => {
+    const { func: onRenderAnnotationLayerSuccess, promise: onRenderAnnotationLayerSuccessPromise } =
+      makeAsyncCallback();
+
+    const { container } = await renderWithContext(
+      <Page
+        onRenderAnnotationLayerSuccess={onRenderAnnotationLayerSuccess}
+        pageIndex={0}
+        renderForms
+        renderMode="none"
+      />,
+      { linkService, pdf: pdf4 },
+    );
+
+    await onRenderAnnotationLayerSuccessPromise;
+
+    const checkbox = container.querySelector<HTMLInputElement>('.checkBox input:not(:checked)');
+    invariant(checkbox);
+
+    checkbox.click();
+
+    expect(checkbox).toBeChecked();
+    expect(getComputedStyle(checkbox, '::before').content).toBe('""');
+  });
+
+  it('shows read-only text fields without a page canvas', async () => {
+    const { func: onRenderAnnotationLayerSuccess, promise: onRenderAnnotationLayerSuccessPromise } =
+      makeAsyncCallback();
+
+    const { container } = await renderWithContext(
+      <Page
+        // PDF.js gives read-only text fields their own canvas
+        filterAnnotations={({ annotations }) =>
+          annotations.map((annotation) =>
+            'fieldType' in annotation && annotation.fieldType === 'Tx'
+              ? { ...annotation, hasOwnCanvas: true, readOnly: true }
+              : annotation,
+          )
+        }
+        onRenderAnnotationLayerSuccess={onRenderAnnotationLayerSuccess}
+        pageIndex={0}
+        renderForms
+        renderMode="none"
+      />,
+      { linkService, pdf: pdf4 },
+    );
+
+    await onRenderAnnotationLayerSuccessPromise;
+
+    expect(container.querySelector('.textWidgetAnnotation.hasOwnCanvas input')).toBeVisible();
   });
 
   it('requests page to be rendered at its original size given nothing', async () => {

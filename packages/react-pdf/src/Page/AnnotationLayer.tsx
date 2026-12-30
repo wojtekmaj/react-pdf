@@ -25,6 +25,8 @@ export default function AnnotationLayer(): React.ReactElement {
 
   const mergedProps = { ...documentContext, ...pageContext };
   const {
+    _annotationCanvasMap: annotationCanvasMap = null,
+    _refreshCanvasesRef: refreshCanvasesRef,
     filterAnnotations,
     imageResourcesPath,
     linkService,
@@ -167,9 +169,12 @@ export default function AnnotationLayer(): React.ReactElement {
 
       const clonedViewport = viewport.clone({ dontFlip: true });
 
+      // PDF.js removes attached canvases from the map, so each layer needs its own copy
+      const layerCanvases = annotationCanvasMap ? new Map(annotationCanvasMap) : null;
+
       const annotationLayerParameters = {
         accessibilityManager: null, // TODO: Implement this
-        annotationCanvasMap: null, // TODO: Implement this
+        annotationCanvasMap: layerCanvases,
         annotationEditorUIManager: null, // TODO: Implement this
         annotationStorage: pdf.annotationStorage,
         commentManager: null, // TODO: Implement this
@@ -193,16 +198,34 @@ export default function AnnotationLayer(): React.ReactElement {
 
       layer.innerHTML = '';
 
-      const cancellable = makeCancellable(
-        new pdfjs.AnnotationLayer(annotationLayerParameters).render(renderParameters),
-      );
+      const annotationLayer = new pdfjs.AnnotationLayer(annotationLayerParameters);
+
+      if (refreshCanvasesRef && layerCanvases && annotationCanvasMap) {
+        refreshCanvasesRef.current = () => {
+          for (const [id, canvas] of annotationCanvasMap) {
+            layerCanvases.set(id, canvas);
+          }
+
+          annotationLayer.refreshCanvases();
+        };
+      }
+
+      const cancellable = makeCancellable(annotationLayer.render(renderParameters));
       const runningTask = cancellable;
 
       cancellable.promise.then(onRenderSuccess).catch(onRenderError);
 
-      return () => cancelRunningTask(runningTask);
+      return () => {
+        if (refreshCanvasesRef) {
+          refreshCanvasesRef.current = null;
+        }
+
+        cancelRunningTask(runningTask);
+      };
     },
     [
+      annotationCanvasMap,
+      refreshCanvasesRef,
       annotations,
       filterAnnotations,
       imageResourcesPath,

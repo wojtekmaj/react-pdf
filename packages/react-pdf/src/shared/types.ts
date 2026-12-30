@@ -154,6 +154,8 @@ export type DocumentContextType = {
 } | null;
 
 export type PageContextType = {
+  _annotationCanvasMap?: Map<string, HTMLCanvasElement>;
+  _refreshCanvasesRef?: React.RefObject<(() => void) | null>;
   _className?: string;
   canvasBackground?: string;
   customTextRenderer?: CustomTextRenderer;
