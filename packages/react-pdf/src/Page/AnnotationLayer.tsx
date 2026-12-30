@@ -129,6 +129,30 @@ export default function AnnotationLayer(): React.ReactElement {
   }, [annotationsError, reportError, suspense]);
 
   function onRenderSuccess() {
+    const { current: layer } = layerElement;
+
+    if (layer && annotations) {
+      const labels = new Map<string, string>();
+
+      for (const { id, overlaidText } of annotations) {
+        if (typeof overlaidText === 'string') {
+          labels.set(id, overlaidText.trim());
+        }
+      }
+
+      const links = layer.querySelectorAll<HTMLAnchorElement>(
+        'a[data-element-id]:not([aria-label], [aria-labelledby])',
+      );
+
+      for (const link of links) {
+        const label = labels.get(link.dataset.elementId ?? '');
+
+        if (label) {
+          link.setAttribute('aria-label', label);
+        }
+      }
+    }
+
     if (onRenderAnnotationLayerSuccessProps) {
       onRenderAnnotationLayerSuccessProps();
     }

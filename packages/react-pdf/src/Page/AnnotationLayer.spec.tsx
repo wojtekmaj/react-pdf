@@ -321,6 +321,32 @@ describe('AnnotationLayer', () => {
       },
     );
 
+    it('labels links with their overlaid text', async () => {
+      const {
+        func: onRenderAnnotationLayerSuccess,
+        promise: onRenderAnnotationLayerSuccessPromise,
+      } = makeAsyncCallback();
+
+      const { container } = await renderWithContext(
+        <AnnotationLayer />,
+        {
+          linkService,
+          pdf,
+        },
+        {
+          onRenderAnnotationLayerSuccess,
+          page,
+        },
+      );
+
+      await onRenderAnnotationLayerSuccessPromise;
+
+      expect(container.querySelector('a')).toHaveAttribute(
+        'aria-label',
+        'Nullam accumsan libero non eros',
+      );
+    });
+
     it('renders annotations with the default imageResourcesPath given no imageResourcesPath', async () => {
       const pdf = await pdfjs.getDocument({ data: annotatedPdfFile.arrayBuffer }).promise;
       const annotatedPage = await pdf.getPage(1);
