@@ -170,6 +170,38 @@ describe('TextLayer', () => {
       expect(textItems).toHaveLength(getRenderedTextItemCount(desiredTextItems));
     });
 
+    it('does not extract text content again when scale changes', async () => {
+      const streamTextContent = vi.spyOn(page, 'streamTextContent');
+
+      const { func: onRenderTextLayerSuccess, promise: onRenderTextLayerSuccessPromise } =
+        makeAsyncCallback();
+
+      const { container, rerender } = await renderWithContext(<TextLayer />, {
+        onRenderTextLayerSuccess,
+        page,
+        scale: 1,
+      });
+
+      await onRenderTextLayerSuccessPromise;
+
+      const { func: onRenderTextLayerSuccess2, promise: onRenderTextLayerSuccessPromise2 } =
+        makeAsyncCallback();
+
+      await rerender(<TextLayer />, {
+        onRenderTextLayerSuccess: onRenderTextLayerSuccess2,
+        page,
+        scale: 2,
+        suspense: false,
+      });
+
+      await onRenderTextLayerSuccessPromise2;
+
+      expect(getTextItems(container)).toHaveLength(getRenderedTextItemCount(desiredTextItems));
+      expect(streamTextContent).toHaveBeenCalledTimes(1);
+
+      streamTextContent.mockRestore();
+    });
+
     it('renders text content properly given customTextRenderer', async () => {
       const { func: onRenderTextLayerSuccess, promise: onRenderTextLayerSuccessPromise } =
         makeAsyncCallback();
