@@ -117,5 +117,5 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: yarn workspace react-pdf playwright install chromium-headless-shell
 
-      - name: Run unit tests (React ${{ matrix.react }})
+      - name: Run unit tests
         run: yarn unit
