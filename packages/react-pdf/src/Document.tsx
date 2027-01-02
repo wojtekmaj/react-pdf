@@ -1,6 +1,14 @@
 'use client';
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import clsx from 'clsx';
 import { dequal } from 'dequal';
 import makeEventProps from 'make-event-props';
@@ -429,14 +437,20 @@ const Document: React.ForwardRefExoticComponent<
     prevOptions.current = options;
   }
 
+  const onItemClickRef = useRef(onItemClick);
+
+  useLayoutEffect(() => {
+    onItemClickRef.current = onItemClick;
+  }, [onItemClick]);
+
   const viewer = useRef({
     // Handling jumping to internal links target
     scrollPageIntoView: (args: ScrollPageIntoViewArgs) => {
       const { dest, pageNumber, pageIndex = pageNumber - 1 } = args;
 
       // First, check if custom handling of onItemClick was provided
-      if (onItemClick) {
-        onItemClick({ dest, pageIndex, pageNumber });
+      if (onItemClickRef.current) {
+        onItemClickRef.current({ dest, pageIndex, pageNumber });
         return;
       }
 

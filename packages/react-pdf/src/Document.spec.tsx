@@ -643,6 +643,41 @@ describe('Document', () => {
       expect(onItemClick).toHaveBeenCalledWith({ dest, pageIndex, pageNumber });
     });
 
+    it('uses the current onItemClick for internal links after a rerender', async () => {
+      const documentRef = createRef<React.ComponentRef<typeof Document>>();
+      const firstHandler = vi.fn();
+      const nextHandler = vi.fn();
+      const props = { file: pdfFile.file, ref: documentRef, suspense: false };
+      const { func: onLoadSuccess, promise: onLoadSuccessPromise } = makeAsyncCallback();
+
+      const { rerender } = await render(
+        <Document {...props} onItemClick={firstHandler} onLoadSuccess={onLoadSuccess} />,
+      );
+      await onLoadSuccessPromise;
+
+      if (!documentRef.current) {
+        throw new Error('Document ref is not set');
+      }
+
+      const linkService = documentRef.current.linkService.current;
+      const target = document.createElement('div');
+      const scrollIntoView = vi.spyOn(target, 'scrollIntoView');
+      documentRef.current.pages.current[0] = target;
+
+      await rerender(<Document {...props} onItemClick={nextHandler} />);
+      linkService.goToPage(1);
+
+      expect(firstHandler).not.toHaveBeenCalled();
+      expect(nextHandler).toHaveBeenCalledWith({ dest: undefined, pageIndex: 0, pageNumber: 1 });
+      expect(scrollIntoView).not.toHaveBeenCalled();
+
+      await rerender(<Document {...props} />);
+      linkService.goToPage(1);
+
+      expect(nextHandler).toHaveBeenCalledOnce();
+      expect(scrollIntoView).toHaveBeenCalledOnce();
+    });
+
     it('attempts to find a page and scroll it into view if onItemClick is not given', async () => {
       const { func: onLoadSuccess, promise: onLoadSuccessPromise } = makeAsyncCallback();
 
