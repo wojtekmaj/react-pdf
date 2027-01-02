@@ -140,5 +140,40 @@ describe('OutlineItem', () => {
 
       expect(onItemClick2).toHaveBeenCalledTimes(1);
     });
+
+    it('calls onItemClick with the destination of a new item after the item changed', async () => {
+      const { func: onItemClick, promise: onItemClickPromise } = makeAsyncCallback();
+
+      const { rerender } = await renderWithContext(
+        <OutlineItem depth={1} item={outlineItem} />,
+        { pdf },
+        { onItemClick },
+      );
+
+      const link = page.getByRole('link');
+      await userEvent.click(link);
+
+      await onItemClickPromise;
+
+      const { func: onItemClick2, promise: onItemClickPromise2 } = makeAsyncCallback();
+
+      const outlineItem2 = outlineItem.items.at(-1) as PDFOutlineItem;
+
+      await rerender(
+        <OutlineItem depth={1} item={outlineItem2} />,
+        { pdf },
+        { onItemClick: onItemClick2 },
+      );
+
+      await userEvent.click(link);
+
+      await onItemClickPromise2;
+
+      expect(onItemClick2).toHaveBeenCalledWith({
+        dest: outlineItem2.dest,
+        pageIndex: 3,
+        pageNumber: 4,
+      });
+    });
   });
 });
