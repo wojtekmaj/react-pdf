@@ -40,7 +40,7 @@ export default function OutlineItem(props: OutlineItemProps): React.ReactElement
     }
 
     return item.dest;
-  });
+  }, item);
 
   const getPageIndex = useCachedValue(async () => {
     const destination = await getDestination();
@@ -52,13 +52,13 @@ export default function OutlineItem(props: OutlineItemProps): React.ReactElement
     const [ref] = destination as [RefProxy];
 
     return pdf.getPageIndex(new Ref(ref));
-  });
+  }, item);
 
   const getPageNumber = useCachedValue(async () => {
     const pageIndex = await getPageIndex();
 
     return pageIndex + 1;
-  });
+  }, item);
 
   function onClick(event: React.MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();

@@ -2,21 +2,20 @@
 
 import { useRef } from 'react';
 
-import { isDefined } from '../utils.js';
+/** Caches the value for one `source`, so a changed source gets a new value. */
+export default function useCachedValue<T>(getter: () => T, source: unknown): () => T {
+  const ref = useRef<{ source: unknown; value: T } | undefined>(undefined);
 
-export default function useCachedValue<T>(getter: () => T): () => T {
-  const ref = useRef<T | undefined>(undefined);
+  const current = ref.current;
 
-  const currentValue = ref.current;
-
-  if (isDefined(currentValue)) {
-    return () => currentValue;
+  if (current && current.source === source) {
+    return () => current.value;
   }
 
   return () => {
     const value = getter();
 
-    ref.current = value;
+    ref.current = { source, value };
 
     return value;
   };
